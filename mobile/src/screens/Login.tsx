@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ImageBackground, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, ImageBackground, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../contexts/AuthContext';
@@ -62,9 +62,13 @@ export function LoginScreen() {
             ]}
           >
             <View style={styles.heading}>
-              <AText size={compact ? 24 : 27} weight="extra" style={styles.center}>
-                علوان للعطور
-              </AText>
+              <Image
+                source={require('../assets/brand/alwan-logo.png')}
+                resizeMode="contain"
+                style={{ width: compact ? 104 : 118, height: compact ? 104 : 118 }}
+                accessible
+                accessibilityLabel="شعار علوان للعطور"
+              />
               <AText color={C.gold} size={10} style={styles.english}>
                 ALWAN PERFUMES
               </AText>
@@ -126,7 +130,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.line,
   },
-  heading: { alignItems: 'center', gap: 3, paddingBottom: 3 },
+  heading: { alignItems: 'center', gap: 7, paddingBottom: 3 },
   center: { textAlign: 'center' },
   english: { textAlign: 'center', letterSpacing: 0.7 },
   description: { gap: 4 },
