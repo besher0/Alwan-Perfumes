@@ -10,16 +10,20 @@ export const NOTE_IMAGES: Record<string,ImageSourcePropType>={
   amber:require('../assets/notes/amber.jpg'),
   jasmine:require('../assets/notes/jasmine.jpg'),
   lavender:require('../assets/notes/lavender.jpg'),
+  'white-flowers':require('../assets/notes/jasmine.jpg'),
+  leather:require('../assets/notes/oud.jpg'),
+  bergamot:require('../assets/notes/citrus.jpg'),
+  patchouli:require('../assets/notes/wood.jpg'),
+  saffron:require('../assets/notes/amber.jpg'),
+  cardamom:require('../assets/notes/oud.jpg'),
+  pear:require('../assets/notes/citrus.jpg'),
+  tonka:require('../assets/notes/vanilla.jpg'),
+  sandalwood:require('../assets/notes/wood.jpg'),
+  caramel:require('../assets/notes/amber.jpg'),
+  coconut:require('../assets/notes/vanilla.jpg'),
 };
 
-export const NOTE_SPRITE=require('../assets/notes/note-sprite.jpg');
-export const NOTE_SPRITE_CELLS: Record<string,{col:number;row:number}>={
-  'white-flowers':{col:0,row:0}, leather:{col:1,row:0},
-  bergamot:{col:2,row:0}, patchouli:{col:3,row:0},
-  saffron:{col:0,row:1}, cardamom:{col:1,row:1},
-  pear:{col:2,row:1}, tonka:{col:3,row:1},
-  sandalwood:{col:0,row:2}, caramel:{col:1,row:2}, coconut:{col:2,row:2},
-};
+
 
 export const FALLBACK_NOTES=[
   {id:'wood',nameAr:'الأخشاب',sortOrder:0},
