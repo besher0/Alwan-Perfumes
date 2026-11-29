@@ -11,7 +11,6 @@
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.alwanperfumes.tablet" },
     "android": {
       "package": "com.alwanperfumes.tablet",
-      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./src/assets/brand/alwan-logo.png",
         "backgroundColor": "#2B130A"
