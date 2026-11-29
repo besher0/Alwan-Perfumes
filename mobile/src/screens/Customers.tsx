@@ -70,7 +70,7 @@ export function CustomersScreen({token,onAdd,onOpen}:{
           </View>
           <View style={{flexDirection:'row-reverse',borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,paddingVertical:10,gap:8}}>
             <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>عمليات الشراء</AText><AText weight="bold" size={13}>{c.purchaseCount||0}</AText></View>
-            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>متوسط التقييم</AText><AText weight="bold" size={12}>{c.purchaseCount?(c.averageRating||0).toFixed(1)+' ★':'—'}</AText></View>
+            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>متوسط التقييم</AText><AText weight="bold" size={12}>{c.purchaseCount&&typeof c.averageRating==='number'?c.averageRating.toFixed(1)+' ★':'—'}</AText></View>
             <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>النوتات المفضلة</AText><AText weight="bold" size={12}>{c.favoriteNoteIds.length}</AText></View>
           </View>
           <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{c.favoriteNoteIds.slice(0,3).map(id=><NoteTag key={id} id={id}/>)}</View>

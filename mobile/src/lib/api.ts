@@ -1,4 +1,5 @@
 import { Customer, CustomerAnalytics, DashboardData, NewPurchaseDto, Note, PageResult, Purchase } from './types';
+import { noteLabel } from './notes';
 
 export const API_BASE=(process.env.EXPO_PUBLIC_API_URL || 'https://alwan-perfumes-api.onrender.com/api').replace(/\/$/,'');
 export class ApiError extends Error { constructor(public status:number,message:string){super(message);this.name='ApiError';} }
@@ -26,15 +27,65 @@ const queryString=(search:string,page:number,pageSize:number)=>{
   return '?search='+encodeURIComponent(search)+'&page='+page+'&pageSize='+pageSize;
 };
 
+
+// The previous API returned arrays; the paginated API returns a PageResult.
+// Validate at the network boundary so a successful but unexpected response
+// cannot put undefined into list state and crash any consuming screen.
+const isRecord=(value:unknown):value is Record<string,unknown>=>typeof value==='object'&&value!==null&&!Array.isArray(value);
+const isStringList=(value:unknown):value is string[]=>Array.isArray(value)&&value.every(v=>typeof v==='string');
+const isCustomerItem=(value:unknown):value is Customer=>isRecord(value)&&
+  typeof value.id==='string'&&typeof value.name==='string'&&typeof value.phone==='string'&&
+  typeof value.createdAt==='string'&&isStringList(value.favoriteNoteIds)&&
+  (value.purchaseCount===undefined||typeof value.purchaseCount==='number')&&
+  (value.averageRating===undefined||typeof value.averageRating==='number');
+const isPurchaseItem=(value:unknown):value is Purchase=>isRecord(value)&&
+  typeof value.id==='string'&&typeof value.customerId==='string'&&typeof value.perfumeName==='string'&&
+  typeof value.purchasedAt==='string'&&typeof value.createdAt==='string'&&typeof value.rating==='number'&&
+  typeof value.primaryNoteId==='string'&&isStringList(value.noteIds);
+const validInteger=(value:unknown,min:number):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=min;
+const invalidList=()=>new ApiError(200,'استجابة الخادم غير متوافقة مع التطبيق. يرجى تحديث الخادم وإعادة المحاولة.');
+
+function normalizePage<T>(raw:unknown,page:number,pageSize:number,isItem:(value:unknown)=>value is T,match:(item:T)=>boolean):PageResult<T>{
+  const checkedItems=(value:unknown):T[]=>{
+    if(!Array.isArray(value)||!value.every(isItem))throw invalidList();
+    return value;
+  };
+  if(Array.isArray(raw)){
+    const rows=checkedItems(raw).filter(match);
+    return {items:rows.slice((page-1)*pageSize,page*pageSize),total:rows.length,page,pageSize,totalPages:Math.ceil(rows.length/pageSize)};
+  }
+  if(!isRecord(raw))throw invalidList();
+  const items=checkedItems(raw.items);
+  const {total,page:responsePage,pageSize:responseSize,totalPages}=raw;
+  if(!validInteger(total,0)||!validInteger(responsePage,1)||!validInteger(responseSize,1)||!validInteger(totalPages,0))throw invalidList();
+  return {items,total,page:responsePage,pageSize:responseSize,totalPages};
+}
+
+const searchText=(value:string)=>value.trim().slice(0,100).toLowerCase();
+const contains=(value:string|undefined,query:string)=>typeof value==='string'&&value.toLowerCase().includes(query);
+const phoneMatches=(phone:string|undefined,query:string)=>{
+  const digits=query.replace(/\D/g,'');
+  return !!digits&&typeof phone==='string'&&phone.replace(/\D/g,'').includes(digits);
+};
+const customerMatches=(customer:Customer,search:string)=>{
+  const q=searchText(search);
+  return !q||contains(customer.name,q)||phoneMatches(customer.phone,q);
+};
+const purchaseMatches=(purchase:Purchase,search:string)=>{
+  const q=searchText(search);
+  return !q||contains(purchase.perfumeName,q)||contains(purchase.customer?.name,q)||
+    phoneMatches(purchase.customer?.phone,q)||purchase.noteIds.some(id=>contains(noteLabel(id),q)||contains(id,q));
+};
+
 export const api={
   login:(username:string,password:string)=>request<{accessToken:string;owner:{id:string;username:string}}>('/auth/login',undefined,'POST',{username,password}),
   notes:(token:string)=>request<Note[]>('/notes',token),
   dashboard:(token:string)=>request<DashboardData>('/dashboard',token),
-  customers:(token:string,search='',page=1,pageSize=12)=>request<PageResult<Customer>>('/customers'+queryString(search,page,pageSize),token),
+  customers:async(token:string,search='',page=1,pageSize=12)=>normalizePage(await request<unknown>('/customers'+queryString(search,page,pageSize),token),page,pageSize,isCustomerItem,c=>customerMatches(c,search)),
   customer:(token:string,id:string)=>request<Customer>('/customers/'+id,token),
   createCustomer:(token:string,input:{name:string;phone:string;favoriteNoteIds:string[]})=>request<Customer>('/customers',token,'POST',input),
   updateFavorites:(token:string,id:string,noteIds:string[])=>request<Customer>('/customers/'+id+'/favorites',token,'PATCH',{noteIds}),
-  purchases:(token:string,search='',page=1,pageSize=15)=>request<PageResult<Purchase>>('/purchases'+queryString(search,page,pageSize),token),
+  purchases:async(token:string,search='',page=1,pageSize=15)=>normalizePage(await request<unknown>('/purchases'+queryString(search,page,pageSize),token),page,pageSize,isPurchaseItem,p=>purchaseMatches(p,search)),
   createPurchase:(token:string,input:NewPurchaseDto)=>request<Purchase>('/purchases',token,'POST',input),
   analytics:(token:string,id:string)=>request<CustomerAnalytics>('/customers/'+id+'/analytics',token),
   share:(token:string,id:string)=>request<{phone:string;message:string}>('/customers/'+id+'/share-summary',token),
