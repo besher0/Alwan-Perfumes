@@ -17,8 +17,8 @@ function TasteBars({rows}:{rows:NoteStat[]}){
   </View>;
 }
 
-export function ProfileScreen({token,id,onInsights,onShare,onBack,onNewPurchase}:{
- token:string;id:string;onInsights:()=>void;onShare:()=>Promise<void>;onBack:()=>void;onNewPurchase:()=>void;
+export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack,onNewPurchase}:{
+ token:string;id:string;onInsights:()=>void;onShareText:()=>Promise<void>;onSharePdf:()=>Promise<void>;onBack:()=>void;onNewPurchase:()=>void;
 }){
   const [customer,setCustomer]=useState<Customer|null>(null);const [stats,setStats]=useState<CustomerAnalytics|null>(null);
   const [error,setError]=useState('');const [editing,setEditing]=useState(false);const [editNotes,setEditNotes]=useState<string[]>([]);
@@ -47,7 +47,8 @@ export function ProfileScreen({token,id,onInsights,onShare,onBack,onNewPurchase}
       </View>
       <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:10}}>
         <Button title="تحليلات ذوق هذا العميل" variant="light" onPress={onInsights}/>
-        <Button title="إرسال ملخص واتساب" variant="outline" onPress={()=>{void onShare().catch(e=>setError(e instanceof Error?e.message:'تعذر فتح واتساب'))}}/>
+        <Button title="إرسال PDF" variant="light" onPress={()=>{void onSharePdf().catch(e=>setError(e instanceof Error?e.message:'تعذر إنشاء ملف PDF'))}}/>
+        <Button title="إرسال نص" variant="outline" onPress={()=>{void onShareText().catch(e=>setError(e instanceof Error?e.message:'تعذر إرسال النص'))}}/>
         <Button title={editing?'إغلاق تعديل النوتات':'تعديل النوتات المفضلة'} variant="light" onPress={()=>{setEditing(!editing);setEditNotes(customer.favoriteNoteIds)}}/>
         <Button title="العودة للعملاء" variant="outline" onPress={onBack}/>
       </View>

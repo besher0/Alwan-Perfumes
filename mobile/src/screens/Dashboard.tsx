@@ -38,7 +38,7 @@ export function DashboardScreen({data,customers,purchases,onAdd,onCustomer,onPur
       <Metric title="إجمالي العملاء" value={data?.customersCount??'—'} description="ملفات عملاء في المتجر" icon="♙"/>
       <Metric title="إجمالي المشتريات" value={data?.purchasesCount??'—'} description="عملية شراء مسجلة" icon="▤"/>
       <Metric title="متوسط تقييم العطور" value={data?.purchasesCount?`${data.averageRating.toFixed(1)} ★`:'—'} description="من أصل خمس نجوم" icon="☆"/>
-      <Metric title="عملاء لديهم تفضيلات" value={customers.filter(c=>c.favoriteNoteIds.length).length} description="ملفات بذوق عطري محدد" icon="♡"/>
+      <Metric title="عملاء لديهم تفضيلات" value={data?.customersWithFavoritesCount??0} description="ملفات بذوق عطري محدد" icon="♡"/>
     </View>
     <View style={{flexDirection:wide?'row-reverse':'column',gap:15,alignItems:'stretch'}}>
       <Card style={{flex:wide?1.15:undefined,minWidth:0}}>

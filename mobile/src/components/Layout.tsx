@@ -29,7 +29,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
     </Pressable>)}</>;
   return <SafeAreaView style={{flex:1,backgroundColor:C.background}} edges={['top','bottom','left','right']}>
     <StatusBar style="dark" backgroundColor={C.background}/>
-    <View style={{flex:1,flexDirection:'row-reverse'}}>
+    <View style={{flex:1,flexDirection:'row'}}>
       {tablet?<View style={{width:226,backgroundColor:C.sidebar,paddingHorizontal:17,paddingTop:28,paddingBottom:17,overflow:'hidden'}}>
         <View pointerEvents="none" style={{position:'absolute',width:250,height:250,borderRadius:125,borderWidth:1,borderColor:'#B58B6539',bottom:-110,right:-80}}/>
         <View pointerEvents="none" style={{position:'absolute',width:190,height:190,borderRadius:95,borderWidth:1,borderColor:'#B58B6525',bottom:-82,right:-45}}/>

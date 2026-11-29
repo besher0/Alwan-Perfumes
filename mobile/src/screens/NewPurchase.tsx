@@ -1,21 +1,41 @@
 import React,{useEffect,useState} from 'react';
 import {Image,Pressable,ScrollView,View,useWindowDimensions} from 'react-native';
 import { AText,Button,Card,ErrorText,Field,NoteTag,NoteGrid,ScreenHeading,SectionHeading,Stars } from '../components/UI';
+import { api } from '../lib/api';
 import { FALLBACK_NOTES,noteLabel,today } from '../lib/notes';
 import { C } from '../theme/colors';
 import {Customer,NewPurchaseDto} from '../lib/types';
 
-type Props={customers:Customer[];onCreateCustomer:()=>void;onSave:(value:NewPurchaseDto)=>Promise<void>;onSaveAndShare:(value:NewPurchaseDto)=>Promise<void>};
-export function NewPurchaseScreen({customers,onCreateCustomer,onSave,onSaveAndShare}:Props){
+type Props={token:string;initialCustomerId:string;onCreateCustomer:()=>void;onSave:(value:NewPurchaseDto)=>Promise<void>;onSaveAndShare:(value:NewPurchaseDto)=>Promise<void>};
+export function NewPurchaseScreen({token,initialCustomerId,onCreateCustomer,onSave,onSaveAndShare}:Props){
   const {width}=useWindowDimensions();
   const tablet=width>=820;const available=width-(tablet?282:40);const roomy=available>=860;
   const formWidth=roomy?available-322:available;
-  const [customerId,setCustomerId]=useState(customers[0]?.id||'');const [perfumeName,setPerfumeName]=useState('');
-  const [date,setDate]=useState(today());const [rating,setRating]=useState(5);const [noteIds,setNoteIds]=useState<string[]>([]);
-  const [primary,setPrimary]=useState('');const [favoriteIds,setFavoriteIds]=useState<string[]>([]);
+  const [customerSearch,setCustomerSearch]=useState('');const [customerResults,setCustomerResults]=useState<Customer[]>([]);
+  const [customerLoading,setCustomerLoading]=useState(false);const [customerSearchError,setCustomerSearchError]=useState('');
+  const [selectedCustomer,setSelectedCustomer]=useState<Customer|null>(null);
+  const [perfumeName,setPerfumeName]=useState('');const [date,setDate]=useState(today());const [rating,setRating]=useState(5);
+  const [noteIds,setNoteIds]=useState<string[]>([]);const [primary,setPrimary]=useState('');const [favoriteIds,setFavoriteIds]=useState<string[]>([]);
   const [error,setError]=useState('');const [saving,setSaving]=useState<'save'|'share'|null>(null);
-  const selectedCustomer=customers.find(c=>c.id===customerId)||customers[0];
-  useEffect(()=>{if(!customerId&&customers[0])setCustomerId(customers[0].id)},[customers,customerId]);
+
+  useEffect(()=>{
+    if(!initialCustomerId)return;
+    let active=true;
+    api.customer(token,initialCustomerId).then(c=>{if(active)setSelectedCustomer(c)}).catch(e=>{if(active)setCustomerSearchError(e instanceof Error?e.message:'تعذر تحميل العميل المحدد')});
+    return()=>{active=false};
+  },[token,initialCustomerId]);
+
+  useEffect(()=>{
+    let active=true;
+    const timer=setTimeout(()=>{
+      setCustomerLoading(true);setCustomerSearchError('');
+      api.customers(token,customerSearch,1,8).then(data=>{if(active)setCustomerResults(data.items)})
+        .catch(e=>{if(active)setCustomerSearchError(e instanceof Error?e.message:'تعذر البحث عن العملاء')})
+        .finally(()=>{if(active)setCustomerLoading(false)});
+    },250);
+    return()=>{active=false;clearTimeout(timer)};
+  },[token,customerSearch]);
+
   useEffect(()=>{setFavoriteIds(selectedCustomer?.favoriteNoteIds||[])},[selectedCustomer?.id]);
   const toggleNote=(id:string)=>{
     const next=noteIds.includes(id)?noteIds.filter(n=>n!==id):[...noteIds,id];setNoteIds(next);
@@ -29,7 +49,10 @@ export function NewPurchaseScreen({customers,onCreateCustomer,onSave,onSaveAndSh
     if(perfumeName.trim().length<2){setError('يرجى إدخال اسم العطر');return;}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){setError('صيغة التاريخ: YYYY-MM-DD');return;}
     if(!noteIds.length||!primary){setError('اختر نوتة واحدة على الأقل وحدد النوتة الرئيسية');return;}
-    setSaving(share?'share':'save');try{await(share?onSaveAndShare(dto()):onSave(dto()))}catch(e){setError(e instanceof Error?e.message:'تعذر حفظ عملية الشراء')}finally{setSaving(null)};
+    setSaving(share?'share':'save');
+    try{await(share?onSaveAndShare(dto()):onSave(dto()))}
+    catch(e){setError(e instanceof Error?e.message:'تعذر حفظ عملية الشراء')}
+    finally{setSaving(null)}
   };
   const summary=<Card padded={false} style={{gap:0}}>
     <Image source={require('../assets/floral/perfume-hero.jpg')} resizeMode="cover" style={{width:'100%',height:roomy?200:160}}/>
@@ -45,15 +68,20 @@ export function NewPurchaseScreen({customers,onCreateCustomer,onSave,onSaveAndSh
   </Card>;
   return <View style={{gap:17}}>
     <ScreenHeading eyebrow="PURCHASE / NEW" title="شراء جديد" description="تسجيل عملية شراء جديدة وإضافة تفاصيل العطر والذوق العطري للعميل." icon="▤"/>
-    {!customers.length?<Card style={{gap:14}}><AText size={12}>لا يوجد عملاء. أضف أول عميل لتسجيل شراء.</AText><Button title="إضافة عميل" onPress={onCreateCustomer} style={{alignSelf:'flex-start'}}/></Card>:
     <View style={{flexDirection:roomy?'row-reverse':'column',gap:15,alignItems:'flex-start'}}>
       <View style={{flex:roomy?1:undefined,width:roomy?undefined:'100%',gap:14,minWidth:0}}>
         <Card style={{gap:14}}>
-          <SectionHeading title="بيانات عملية الشراء" description="أدخل تفاصيل العميل والعطر الذي تم شراؤه" icon="▤"/>
-          <AText weight="bold" size={11}>اسم العميل *</AText>
+          <SectionHeading title="بيانات عملية الشراء" description="ابحث عن العميل بالاسم أو رقم الهاتف ثم اختره" icon="▤"/>
+          <Field label="بحث عن العميل *" value={customerSearch} onChangeText={setCustomerSearch} placeholder="اسم العميل أو رقم الهاتف"/>
+          {customerLoading?<AText color={C.muted} size={10}>جاري البحث عن العملاء...</AText>:null}
+          <ErrorText message={customerSearchError}/>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,flexDirection:'row-reverse'}}>
-            {customers.map(c=><Pressable key={c.id} onPress={()=>setCustomerId(c.id)} style={{borderWidth:1,borderColor:selectedCustomer?.id===c.id?C.gold:C.line,borderRadius:10,backgroundColor:selectedCustomer?.id===c.id?C.goldLight:C.white,paddingVertical:9,paddingHorizontal:14}}><AText size={11} weight="bold">{c.name}</AText></Pressable>)}
+            {customerResults.filter(c=>c.id!==selectedCustomer?.id).map(c=><Pressable key={c.id} onPress={()=>{setSelectedCustomer(c);setCustomerSearch(c.name)}} style={{borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:'#FFFDFC',paddingVertical:9,paddingHorizontal:14}}><AText size={11} weight="bold">{c.name}</AText><AText size={9} color={C.muted}>{'+'+c.phone}</AText></Pressable>)}
           </ScrollView>
+          {selectedCustomer?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,padding:11,backgroundColor:'#F4EAE1',borderRadius:11}}>
+            <View style={{flex:1,gap:3}}><AText size={9} color={C.muted}>العميل المختار</AText><AText size={12} weight="bold">{selectedCustomer.name}</AText><AText size={10} color={C.muted}>{'+'+selectedCustomer.phone}</AText></View>
+            <Button title="تغيير" variant="light" onPress={()=>{setSelectedCustomer(null);setCustomerSearch('')}}/>
+          </View>:null}
           <View style={{flexDirection:formWidth>=490?'row-reverse':'column',gap:12}}>
             <Field label="رقم الهاتف" value={selectedCustomer?'+'+selectedCustomer.phone:'—'} editable={false} style={{flexGrow:1}}/>
             <Field label="اسم العطر *" value={perfumeName} onChangeText={setPerfumeName} placeholder="مثال: عود ملكي" style={{flexGrow:1}}/>
@@ -79,10 +107,10 @@ export function NewPurchaseScreen({customers,onCreateCustomer,onSave,onSaveAndSh
         <ErrorText message={error}/>
         <View style={{flexDirection:'row-reverse',gap:10,flexWrap:'wrap'}}>
           <Button title="حفظ العملية" loading={saving==='save'} disabled={saving!==null} onPress={()=>submit(false)} style={{minWidth:145}}/>
-          <Button title="إرسال ملخص للزبون" variant="outline" loading={saving==='share'} disabled={saving!==null} onPress={()=>submit(true)} style={{minWidth:145}}/>
+          <Button title="حفظ وإرسال نص" variant="outline" loading={saving==='share'} disabled={saving!==null} onPress={()=>submit(true)} style={{minWidth:145}}/>
         </View>
       </View>
       <View style={{width:roomy?300:'100%'}}>{summary}</View>
-    </View>}
+    </View>
   </View>;
 }
