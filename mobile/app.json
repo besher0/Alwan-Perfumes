@@ -21,7 +21,9 @@
     },
     "plugins": [
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-audio",
+      "expo-asset"
     ],
     "extra": {
       "appNameAr": "علوان للعطور",

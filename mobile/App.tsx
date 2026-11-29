@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
 import { Layout } from './src/components/Layout';
+import { BackgroundMusic } from './src/components/BackgroundMusic';
 import { Button,ErrorText } from './src/components/UI';
 import { DashboardScreen } from './src/screens/Dashboard';
 import { CustomersScreen } from './src/screens/Customers';
@@ -71,6 +72,7 @@ function Workspace(){
   try{await shareText(p.customerId)}catch(e){Alert.alert('تم حفظ العملية','انحفظت عملية الشراء، لكن تعذر فتح المشاركة: '+(e instanceof Error?e.message:''))}
  };
  return <Layout page={page} onChange={setPage} onLogout={()=>{void logout()}} refreshing={loading} onRefresh={refresh}>
+  <BackgroundMusic/>
   <StatusBar style="dark"/>
   {error?<View style={{marginBottom:13,gap:7}}><ErrorText message={error}/><Button title="إعادة المحاولة" onPress={()=>{void refresh()}} variant="outline"/></View>:null}
   {page==='dashboard'?<DashboardScreen data={dashboard} customers={customers} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer} onPurchases={()=>setPage('purchases')} onInsights={openInsights}/>:null}
