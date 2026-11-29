@@ -1,6 +1,10 @@
 import { Customer, CustomerAnalytics, DashboardData, NewPurchaseDto, Note, PageResult, Purchase } from './types';
 import { noteLabel } from './notes';
 
+// Expo replaces this public environment variable at bundle time.
+// Keep its type local to the mobile module (no Node.js runtime dependency).
+declare const process: { readonly env: { readonly EXPO_PUBLIC_API_URL?: string } };
+
 export const API_BASE=(process.env.EXPO_PUBLIC_API_URL || 'https://alwan-perfumes-api.onrender.com/api').replace(/\/$/,'');
 export class ApiError extends Error { constructor(public status:number,message:string){super(message);this.name='ApiError';} }
 
