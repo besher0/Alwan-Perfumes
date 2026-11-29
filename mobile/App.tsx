@@ -73,7 +73,7 @@ function Workspace(){
  return <Layout page={page} onChange={setPage} onLogout={()=>{void logout()}} refreshing={loading} onRefresh={refresh}>
   <StatusBar style="dark"/>
   {error?<View style={{marginBottom:13,gap:7}}><ErrorText message={error}/><Button title="إعادة المحاولة" onPress={()=>{void refresh()}} variant="outline"/></View>:null}
-  {page==='dashboard'?<DashboardScreen data={dashboard} customers={customers} purchases={dashboard?.recentPurchases||[]} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer} onPurchases={()=>setPage('purchases')} onInsights={openInsights}/>:null}
+  {page==='dashboard'?<DashboardScreen data={dashboard} customers={customers} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer} onPurchases={()=>setPage('purchases')} onInsights={openInsights}/>:null}
   {page==='customers'?<CustomersScreen token={token} onAdd={addCustomer} onOpen={openCustomer}/>:null}
   {page==='purchases'?<PurchasesScreen token={token} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer}/>:null}
   {page==='newPurchase'?<NewPurchaseScreen token={token} initialCustomerId={currentId} onCreateCustomer={()=>setPage('customers')} onSave={savePurchase} onSaveAndShare={savePurchaseAndShare}/>:null}
