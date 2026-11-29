@@ -8,7 +8,11 @@ import { CreateCustomerDto, UpdateFavoritesDto } from './customers.dto';
 @Controller('customers')
 export class CustomersController {
   constructor(private service:CustomersService,private analytics: AnalyticsService) {}
-  @Get() list(@Query('search') search?:string){return this.service.list(search);}
+  @Get() list(
+    @Query('search') search?:string,
+    @Query('page') page?:string,
+    @Query('pageSize') pageSize?:string,
+  ){return this.service.list(search,Number(page)||1,Number(pageSize)||12);}
   @Post() create(@Body() dto:CreateCustomerDto){return this.service.create(dto);}
   @Get(':id') one(@Param('id') id:string){return this.service.one(id);}
   @Patch(':id/favorites') favorites(@Param('id') id:string,@Body() dto:UpdateFavoritesDto){return this.service.updateFavorites(id,dto.noteIds);}

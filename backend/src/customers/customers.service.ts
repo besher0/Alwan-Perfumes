@@ -10,14 +10,40 @@ import { purchaseOutput } from '../common/serialize';
 export class CustomersService {
   constructor(private db: PrismaService, private analytics: AnalyticsService) {}
 
-  async list(search?: string) {
-    const q = search?.trim().slice(0, 100);
-    const rows = await this.db.customer.findMany({
-      where: q ? { OR: [{ name: {contains:q,mode:'insensitive'} },{phone:{contains:q.replace(/\D/g,'')}}] } : undefined,
-      orderBy:{updatedAt:'desc'},
-      include:{_count:{select:{purchases:true}},favoriteNotes:true},
-    });
-    return rows.map(c=>({id:c.id,name:c.name,phone:c.phone,createdAt:c.createdAt.toISOString(),purchaseCount:c._count.purchases,favoriteNoteIds:c.favoriteNotes.map(n=>n.noteId)}));
+  async list(search?: string, page = 1, pageSize = 12) {
+    const q = search?.trim().slice(0, 100) || '';
+    const digits = q.replace(/\D/g, '');
+    const currentPage = Math.max(1, Math.floor(Number(page) || 1));
+    const take = Math.min(50, Math.max(1, Math.floor(Number(pageSize) || 12)));
+    const where: Prisma.CustomerWhereInput = q ? {
+      OR: [
+        { name: { contains: q, mode: 'insensitive' } },
+        ...(digits ? [{ phone: { contains: digits } }] : []),
+      ],
+    } : {};
+    const [rows, total] = await Promise.all([
+      this.db.customer.findMany({
+        where, skip: (currentPage - 1) * take, take,
+        orderBy: [{ updatedAt: 'desc' }, { name: 'asc' }],
+        include: { _count: { select: { purchases: true } }, favoriteNotes: true },
+      }),
+      this.db.customer.count({ where }),
+    ]);
+    const ids = rows.map(row => row.id);
+    const ratings = ids.length ? await this.db.purchase.groupBy({
+      by: ['customerId'],
+      where: { customerId: { in: ids } },
+      _avg: { rating: true },
+    }) : [];
+    const averageByCustomer = new Map(ratings.map(row => [row.customerId, row._avg.rating || 0]));
+    return {
+      items: rows.map(c => ({
+        id: c.id, name: c.name, phone: c.phone, createdAt: c.createdAt.toISOString(),
+        purchaseCount: c._count.purchases, averageRating: averageByCustomer.get(c.id) || 0,
+        favoriteNoteIds: c.favoriteNotes.map(n => n.noteId),
+      })),
+      total, page: currentPage, pageSize: take, totalPages: Math.ceil(total / take),
+    };
   }
 
   async one(id: string) {
@@ -57,18 +83,18 @@ export class CustomersService {
     const purchases = customer.purchases;
     const lines = [
       '🌸 علوان للعطور | ملخص مشترياتك',
-      `العميل: ${customer.name}`,
-      `عدد المشتريات: ${purchases.length}`,
+      'العميل: ' + customer.name,
+      'عدد المشتريات: ' + purchases.length,
       '',
       ...purchases.flatMap((p,i)=>[
-        `${i+1}. ${p.perfumeName} — ${p.purchasedAt}`,
-        `   التقييم: ${'⭐'.repeat(p.rating)} (${p.rating}/5)`,
-        `   النوتات: ${p.noteIds.map(nameOf).join('، ')}`,
+        (i+1) + '. ' + p.perfumeName + ' — ' + p.purchasedAt,
+        '   التقييم: ' + '⭐'.repeat(p.rating) + ' (' + p.rating + '/5)',
+        '   النوتات: ' + p.noteIds.map(nameOf).join('، '),
       ]),
       '',
-      `النوتات التي تفضّلها: ${customer.favoriteNoteIds.map(nameOf).join('، ') || 'لم تُحدد بعد'}`,
-      `الأعلى تقييمًا: ${analytics.mostLiked[0] ? `${analytics.mostLiked[0].name} (${analytics.mostLiked[0].avgRating}/5)` : 'لا توجد تقييمات'}`,
-      `الأكثر شراءً: ${analytics.mostPurchased[0] ? `${analytics.mostPurchased[0].name} (${analytics.mostPurchased[0].count})` : 'لا توجد مشتريات'}`,
+      'النوتات التي تفضّلها: ' + (customer.favoriteNoteIds.map(nameOf).join('، ') || 'لم تُحدد بعد'),
+      'الأعلى تقييمًا: ' + (analytics.mostLiked[0] ? analytics.mostLiked[0].name + ' (' + analytics.mostLiked[0].avgRating + '/5)' : 'لا توجد تقييمات'),
+      'الأكثر شراءً: ' + (analytics.mostPurchased[0] ? analytics.mostPurchased[0].name + ' (' + analytics.mostPurchased[0].count + ')' : 'لا توجد مشتريات'),
       '',
       'شكرًا لثقتك بعلوان للعطور 🌷'
     ];

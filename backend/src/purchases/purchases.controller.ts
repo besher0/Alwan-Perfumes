@@ -6,6 +6,10 @@ import { CreatePurchaseDto } from './purchases.dto';
 @Controller('purchases')
 export class PurchasesController {
   constructor(private service:PurchasesService){}
-  @Get() list(@Query('customerId') customerId?:string){return this.service.list(customerId);}
+  @Get() list(
+    @Query('search') search?:string,
+    @Query('page') page?:string,
+    @Query('pageSize') pageSize?:string,
+  ){return this.service.list(search,Number(page)||1,Number(pageSize)||15);}
   @Post() create(@Body() dto:CreatePurchaseDto){return this.service.create(dto);}
 }

@@ -9,11 +9,16 @@ export class DashboardController {
   constructor(private db:PrismaService){}
   @Get()
   async overview(){
-    const [customersCount,purchasesCount,rating,recentPurchases] = await Promise.all([
+    const [customersCount,purchasesCount,rating,recentPurchases,customersWithFavoritesCount] = await Promise.all([
       this.db.customer.count(),this.db.purchase.count(),
       this.db.purchase.aggregate({_avg:{rating:true}}),
-      this.db.purchase.findMany({orderBy:[{purchasedAt:'desc'},{createdAt:'desc'}],take:6,include:{notes:true,customer:{select:{id:true,name:true,phone:true}}}})
+      this.db.purchase.findMany({orderBy:[{purchasedAt:'desc'},{createdAt:'desc'}],take:6,include:{notes:true,customer:{select:{id:true,name:true,phone:true}}}}),
+      this.db.customer.count({where:{favoriteNotes:{some:{}}}}),
     ]);
-    return {customersCount,purchasesCount,averageRating:rating._avg.rating?Math.round(rating._avg.rating*10)/10:0,recentPurchases:recentPurchases.map(purchaseOutput)};
+    return {
+      customersCount,purchasesCount,customersWithFavoritesCount,
+      averageRating:rating._avg.rating?Math.round(rating._avg.rating*10)/10:0,
+      recentPurchases:recentPurchases.map(purchaseOutput),
+    };
   }
 }
