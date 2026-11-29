@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import { ActivityIndicator, Image, Pressable, StyleProp, Text, TextInput, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { C, FONT } from '../theme/colors';
-import { NOTE_IMAGES, NOTE_SPRITE, NOTE_SPRITE_CELLS, noteLabel } from '../lib/notes';
+import { NOTE_IMAGES, noteLabel } from '../lib/notes';
 
 export function AText({ children, weight='regular', size=14, color=C.ink, style, numberOfLines }: {
   children?:React.ReactNode;weight?:'regular'|'bold'|'extra';size?:number;color?:string;style?:StyleProp<TextStyle>;numberOfLines?:number;
@@ -60,10 +60,6 @@ export function ScreenHeading({eyebrow,title,description,icon='✧'}:{eyebrow:st
 }
 
 export function NoteArtwork({id,size=64}:{id:string;size?:number}){
-  const cell=NOTE_SPRITE_CELLS[id];
-  if(cell) return <View style={{width:size,height:size,overflow:'hidden',borderRadius:8,backgroundColor:'#F7E5E3'}}>
-    <Image source={NOTE_SPRITE} resizeMode="stretch" style={{position:'absolute',width:size*4,height:size*3,left:-cell.col*size,top:-cell.row*size}} accessible={false}/>
-  </View>;
   return <Image source={NOTE_IMAGES[id]||NOTE_IMAGES.rose} resizeMode="contain" style={{width:size,height:size}} accessible={false}/>;
 }
 
