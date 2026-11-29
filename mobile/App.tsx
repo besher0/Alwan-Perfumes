@@ -31,7 +31,6 @@ function Workspace(){
    try{
     const [customerPage,data]=await Promise.all([api.customers(token,'',1,1),api.dashboard(token)]);
     setCustomers(customerPage.items);setDashboard(data);
-    setCurrentId(prev=>prev||customerPage.items[0]?.id||'');
    }catch(e){
     if(e instanceof ApiError&&e.status===401){void logout();return;}
     setError(e instanceof Error?e.message:'تعذر تحميل البيانات');

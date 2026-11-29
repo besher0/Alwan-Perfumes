@@ -12,7 +12,7 @@ export class CustomersController {
     @Query('search') search?:string,
     @Query('page') page?:string,
     @Query('pageSize') pageSize?:string,
-  ){return this.service.list(search,Number(page)||1,Number(pageSize)||12);}
+  ){return this.service.list(search,Number(page)||1,Number(pageSize)||12,page!==undefined||pageSize!==undefined);}
   @Post() create(@Body() dto:CreateCustomerDto){return this.service.create(dto);}
   @Get(':id') one(@Param('id') id:string){return this.service.one(id);}
   @Patch(':id/favorites') favorites(@Param('id') id:string,@Body() dto:UpdateFavoritesDto){return this.service.updateFavorites(id,dto.noteIds);}

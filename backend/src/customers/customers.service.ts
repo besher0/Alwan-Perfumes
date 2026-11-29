@@ -10,20 +10,21 @@ import { purchaseOutput } from '../common/serialize';
 export class CustomersService {
   constructor(private db: PrismaService, private analytics: AnalyticsService) {}
 
-  async list(search?: string, page = 1, pageSize = 12) {
+  async list(search?: string, page = 1, pageSize = 12, paginated = true) {
     const q = search?.trim().slice(0, 100) || '';
     const digits = q.replace(/\D/g, '');
     const currentPage = Math.max(1, Math.floor(Number(page) || 1));
-    const take = Math.min(50, Math.max(1, Math.floor(Number(pageSize) || 12)));
-    const where: Prisma.CustomerWhereInput = q ? {
-      OR: [
-        { name: { contains: q, mode: 'insensitive' } },
-        ...(digits ? [{ phone: { contains: digits } }] : []),
-      ],
-    } : {};
+    const take = paginated ? Math.min(50, Math.max(1, Math.floor(Number(pageSize) || 12))) : undefined;
+    const searchFilters: Prisma.CustomerWhereInput[] = [];
+    if (q) {
+      searchFilters.push({ name: { contains: q, mode: 'insensitive' } });
+      if (digits) searchFilters.push({ phone: { contains: digits } });
+    }
+    const where: Prisma.CustomerWhereInput = q ? { OR: searchFilters } : {};
     const [rows, total] = await Promise.all([
       this.db.customer.findMany({
-        where, skip: (currentPage - 1) * take, take,
+        where,
+        ...(paginated ? { skip: (currentPage - 1) * (take || 12), take } : {}),
         orderBy: [{ updatedAt: 'desc' }, { name: 'asc' }],
         include: { _count: { select: { purchases: true } }, favoriteNotes: true },
       }),
@@ -35,15 +36,16 @@ export class CustomersService {
       where: { customerId: { in: ids } },
       _avg: { rating: true },
     }) : [];
-    const averageByCustomer = new Map(ratings.map(row => [row.customerId, row._avg.rating || 0]));
-    return {
-      items: rows.map(c => ({
-        id: c.id, name: c.name, phone: c.phone, createdAt: c.createdAt.toISOString(),
-        purchaseCount: c._count.purchases, averageRating: averageByCustomer.get(c.id) || 0,
-        favoriteNoteIds: c.favoriteNotes.map(n => n.noteId),
-      })),
-      total, page: currentPage, pageSize: take, totalPages: Math.ceil(total / take),
-    };
+    const averageByCustomer = new Map<string, number>();
+    for (const row of ratings) averageByCustomer.set(row.customerId, row._avg.rating || 0);
+    const items = rows.map(c => ({
+      id: c.id, name: c.name, phone: c.phone, createdAt: c.createdAt.toISOString(),
+      purchaseCount: c._count.purchases, averageRating: averageByCustomer.get(c.id) || 0,
+      favoriteNoteIds: c.favoriteNotes.map(n => n.noteId),
+    }));
+    return paginated ? {
+      items, total, page: currentPage, pageSize: take || 12, totalPages: Math.ceil(total / (take || 12)),
+    } : items;
   }
 
   async one(id: string) {

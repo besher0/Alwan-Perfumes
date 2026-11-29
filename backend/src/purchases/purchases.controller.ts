@@ -10,6 +10,7 @@ export class PurchasesController {
     @Query('search') search?:string,
     @Query('page') page?:string,
     @Query('pageSize') pageSize?:string,
-  ){return this.service.list(search,Number(page)||1,Number(pageSize)||15);}
+    @Query('customerId') customerId?:string,
+  ){return this.service.list(search,Number(page)||1,Number(pageSize)||15,page!==undefined||pageSize!==undefined,customerId);}
   @Post() create(@Body() dto:CreatePurchaseDto){return this.service.create(dto);}
 }

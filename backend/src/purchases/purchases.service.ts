@@ -8,28 +8,34 @@ import { CreatePurchaseDto } from './purchases.dto';
 @Injectable()
 export class PurchasesService {
   constructor(private db: PrismaService) {}
-  async list(search?:string,page=1,pageSize=15) {
+  async list(search?:string,page=1,pageSize=15,paginated=true,customerId?:string) {
     const q=search?.trim().slice(0,100)||'';
     const digits=q.replace(/\D/g,'');
     const currentPage=Math.max(1,Math.floor(Number(page)||1));
-    const take=Math.min(50,Math.max(1,Math.floor(Number(pageSize)||15)));
-    const where:Prisma.PurchaseWhereInput=q?{
-      OR:[
+    const take=paginated?Math.min(50,Math.max(1,Math.floor(Number(pageSize)||15))):undefined;
+    const conditions:Prisma.PurchaseWhereInput[]=[];
+    if(customerId)conditions.push({customerId});
+    if(q){
+      const searchFilters:Prisma.PurchaseWhereInput[]=[
         {perfumeName:{contains:q,mode:'insensitive'}},
         {customer:{is:{name:{contains:q,mode:'insensitive'}}}},
         {notes:{some:{note:{is:{nameAr:{contains:q,mode:'insensitive'}}}}}},
-        ...(digits?[{customer:{is:{phone:{contains:digits}}}}]:[]),
-      ],
-    }:{};
+      ];
+      if(digits)searchFilters.push({customer:{is:{phone:{contains:digits}}}});
+      conditions.push({OR:searchFilters});
+    }
+    const where:Prisma.PurchaseWhereInput=conditions.length?{AND:conditions}:{};
     const [rows,total]=await Promise.all([
       this.db.purchase.findMany({
-        where,skip:(currentPage-1)*take,take,
+        where,
+        ...(paginated?{skip:(currentPage-1)*(take||15),take}:{}),
         orderBy:[{purchasedAt:'desc'},{createdAt:'desc'}],
         include:{notes:true,customer:{select:{id:true,name:true,phone:true}}},
       }),
       this.db.purchase.count({where}),
     ]);
-    return {items:rows.map(purchaseOutput),total,page:currentPage,pageSize:take,totalPages:Math.ceil(total/take)};
+    const items=rows.map(purchaseOutput);
+    return paginated?{items,total,page:currentPage,pageSize:take||15,totalPages:Math.ceil(total/(take||15))}:items;
   }
   async create(dto:CreatePurchaseDto) {
     const notes = normalizeNoteIds(dto.noteIds);
