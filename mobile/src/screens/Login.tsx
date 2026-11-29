@@ -40,7 +40,7 @@ export function LoginScreen() {
     >
       {/* SafeAreaView only insets the form; the wallpaper extends behind system insets. */}
       <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-        <StatusBar style="dark" translucent backgroundColor="transparent" />
+        <StatusBar style="dark" />
 
         <KeyboardAvoidingView
         style={styles.flex}
