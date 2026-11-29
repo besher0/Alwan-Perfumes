@@ -1,22 +1,44 @@
-import React,{useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
+import { api } from '../lib/api';
 import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,NoteGrid,ScreenHeading,SectionHeading } from '../components/UI';
 import { C,FONT } from '../theme/colors';
-import { FALLBACK_NOTES,noteLabel } from '../lib/notes';
-import { Customer,Purchase } from '../lib/types';
+import { FALLBACK_NOTES } from '../lib/notes';
+import { Customer,PageResult } from '../lib/types';
 
-export function CustomersScreen({customers,purchases,onAdd,onOpen}:{
-  customers:Customer[];purchases:Purchase[];onAdd:(name:string,phone:string,favoriteNoteIds:string[])=>Promise<void>;onOpen:(id:string)=>void;
+const PAGE_SIZE=12;
+const EMPTY:PageResult<Customer>={items:[],total:0,page:1,pageSize:PAGE_SIZE,totalPages:0};
+
+export function CustomersScreen({token,onAdd,onOpen}:{
+  token:string;onAdd:(name:string,phone:string,favoriteNoteIds:string[])=>Promise<void>;onOpen:(id:string)=>void;
 }){
-  const [search,setSearch]=useState('');const [adding,setAdding]=useState(false);
-  const [name,setName]=useState('');const [phone,setPhone]=useState('');const [favorites,setFavorites]=useState<string[]>([]);
+  const [search,setSearch]=useState('');const [page,setPage]=useState(1);
+  const [result,setResult]=useState<PageResult<Customer>>(EMPTY);const [loading,setLoading]=useState(true);const [listError,setListError]=useState('');
+  const [adding,setAdding]=useState(false);const [name,setName]=useState('');const [phone,setPhone]=useState('');const [favorites,setFavorites]=useState<string[]>([]);
   const [error,setError]=useState('');const [saving,setSaving]=useState(false);const {width}=useWindowDimensions();
-  const available=width-(width>=820?282:38);const columns=available>=1050?3:available>=650?2:1;
-  const gap=13;
-  const filtered=customers.filter(c=>c.name.toLowerCase().includes(search.toLowerCase())||c.phone.includes(search.replace(/\D/g,'')));
-  const submit=async()=>{setError('');if(name.trim().length<2){setError('اسم العميل مطلوب');return}if(phone.replace(/\D/g,'').length<8){setError('رقم الهاتف غير صالح');return}
-    setSaving(true);try{await onAdd(name,phone,favorites);setName('');setPhone('');setFavorites([]);setAdding(false)}catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ')}finally{setSaving(false)};
+  const available=width-(width>=820?282:38);const columns=available>=1050?3:available>=650?2:1;const gap=13;
+
+  useEffect(()=>{
+    let active=true;
+    const timer=setTimeout(()=>{
+      setLoading(true);setListError('');
+      api.customers(token,search,page,PAGE_SIZE).then(data=>{if(active)setResult(data)})
+        .catch(e=>{if(active)setListError(e instanceof Error?e.message:'تعذر تحميل العملاء')})
+        .finally(()=>{if(active)setLoading(false)});
+    },220);
+    return()=>{active=false;clearTimeout(timer)};
+  },[token,search,page]);
+
+  const submit=async()=>{
+    setError('');
+    if(name.trim().length<2){setError('اسم العميل مطلوب');return}
+    if(phone.replace(/\D/g,'').length<8){setError('رقم الهاتف غير صالح');return}
+    setSaving(true);
+    try{await onAdd(name,phone,favorites);setName('');setPhone('');setFavorites([]);setAdding(false)}
+    catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ')}
+    finally{setSaving(false)}
   };
+  const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:13}}>
       <View style={{flex:1,minWidth:245}}><ScreenHeading eyebrow="CLIENTELLE / MEMBERS" title="العملاء" description="سجل لكل عميل مع مشترياته وتحليلات نوتاته العطرية." icon="♙"/></View>
@@ -34,30 +56,32 @@ export function CustomersScreen({customers,purchases,onAdd,onOpen}:{
       <Button title="حفظ العميل" loading={saving} onPress={submit} style={{alignSelf:'flex-start'}}/>
     </Card>:null}
     <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-      <TextInput value={search} onChangeText={setSearch} placeholder="بحث بالاسم أو رقم الهاتف..." placeholderTextColor={C.muted}
-        style={{minHeight:44,flexGrow:1,minWidth:220,maxWidth:450,backgroundColor:'#FFFDFC',borderWidth:1,borderColor:C.line,borderRadius:11,paddingHorizontal:14,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
-      <AText size={10} color={C.muted}>{filtered.length} عملاء</AText>
+      <TextInput value={search} onChangeText={value=>{setSearch(value);setPage(1)}} placeholder="بحث بالاسم أو رقم الهاتف..." placeholderTextColor={C.muted}
+        returnKeyType="search" style={{minHeight:46,flexGrow:1,minWidth:220,maxWidth:490,backgroundColor:'#FFFDFC',borderWidth:1,borderColor:C.line,borderRadius:11,paddingHorizontal:14,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
+      <AText size={10} color={C.muted}>{result.total} عميل</AText>
     </View>
-    {!filtered.length?<Card><Empty text="لا يوجد عملاء مطابقون للبحث"/></Card>:<View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap}}>
-      {filtered.map(c=>{
-        const mine=purchases.filter(p=>p.customerId===c.id);const count=mine.length||c.purchaseCount||0;
-        const avg=mine.length?(mine.reduce((sum,p)=>sum+p.rating,0)/mine.length).toFixed(1)+' ★':'—';
-        const frequency:Record<string,number>={};mine.forEach(p=>p.noteIds.forEach(id=>frequency[id]=(frequency[id]||0)+1));
-        const top=Object.keys(frequency).sort((a,b)=>frequency[b]!-frequency[a]!)[0];
-        return <Pressable key={c.id} onPress={()=>onOpen(c.id)} style={{width:columns===1?'100%':Math.floor((available-gap*(columns-1))/columns),minWidth:0}}>
-          <Card style={{gap:13,minHeight:205,padding:17}}>
-            <View style={{flexDirection:'row-reverse',alignItems:'center',gap:11}}>
-              <View style={{width:50,height:50,borderRadius:15,backgroundColor:'#EDDFD1',alignItems:'center',justifyContent:'center'}}><AText size={18} color="#7A5036" weight="bold">{c.name[0]}</AText></View>
-              <View style={{flex:1,gap:4}}><AText weight="bold" size={13}>{c.name}</AText><AText color={C.muted} size={10}>{'+'+c.phone}</AText></View>
-            </View>
-            <View style={{flexDirection:'row-reverse',borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,paddingVertical:10,gap:8}}>
-              {([['عمليات الشراء',String(count)],['متوسط التقييم',avg],['النوتة الأبرز',top?noteLabel(top):'—']] as const).map(([label,value])=><View key={label} style={{flex:1,gap:4}}><AText color={C.muted} size={9}>{label}</AText><AText weight="bold" size={12}>{value}</AText></View>)}
-            </View>
-            <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{c.favoriteNoteIds.slice(0,3).map(id=><NoteTag key={id} id={id}/>)}</View>
-            <AText color={C.gold} weight="bold" size={10}>عرض الملف الشخصي  ←</AText>
-          </Card>
-        </Pressable>;
-      })}
+    <ErrorText message={listError}/>
+    {loading?<Card><Empty text="جاري تحميل العملاء..."/></Card>:!result.items.length?<Card><Empty text={search.trim()?'لا يوجد عملاء مطابقون للبحث':'لا يوجد عملاء مسجلون بعد'}/></Card>:<View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap}}>
+      {result.items.map(c=><Pressable key={c.id} onPress={()=>onOpen(c.id)} style={{width:columns===1?'100%':Math.floor((available-gap*(columns-1))/columns),minWidth:0}}>
+        <Card style={{gap:13,minHeight:195,padding:17}}>
+          <View style={{flexDirection:'row-reverse',alignItems:'center',gap:11}}>
+            <View style={{width:50,height:50,borderRadius:15,backgroundColor:'#EDDFD1',alignItems:'center',justifyContent:'center'}}><AText size={18} color="#7A5036" weight="bold">{c.name[0]}</AText></View>
+            <View style={{flex:1,gap:4}}><AText weight="bold" size={13}>{c.name}</AText><AText color={C.muted} size={10}>{'+'+c.phone}</AText></View>
+          </View>
+          <View style={{flexDirection:'row-reverse',borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,paddingVertical:10,gap:8}}>
+            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>عمليات الشراء</AText><AText weight="bold" size={13}>{c.purchaseCount||0}</AText></View>
+            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>متوسط التقييم</AText><AText weight="bold" size={12}>{c.purchaseCount?(c.averageRating||0).toFixed(1)+' ★':'—'}</AText></View>
+            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>النوتات المفضلة</AText><AText weight="bold" size={12}>{c.favoriteNoteIds.length}</AText></View>
+          </View>
+          <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{c.favoriteNoteIds.slice(0,3).map(id=><NoteTag key={id} id={id}/>)}</View>
+          <AText color={C.gold} weight="bold" size={10}>عرض الملف الشخصي  ←</AText>
+        </Card>
+      </Pressable>)}
     </View>}
+    {result.totalPages>1?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+      <Button title="السابق" variant="light" disabled={page<=1||loading} onPress={()=>setPage(value=>Math.max(1,value-1))}/>
+      <AText size={10} color={C.muted}>صفحة {page} من {pageCount} · {result.total} عميل</AText>
+      <Button title="التالي" variant="light" disabled={page>=pageCount||loading} onPress={()=>setPage(value=>Math.min(pageCount,value+1))}/>
+    </View>:null}
   </View>;
 }

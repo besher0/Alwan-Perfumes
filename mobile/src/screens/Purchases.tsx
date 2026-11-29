@@ -1,30 +1,46 @@
-import React,{useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
-import { AText,Button,Card,Empty,NoteTag,ScreenHeading,Stars } from '../components/UI';
+import { api } from '../lib/api';
+import { AText,Button,Card,Empty,ErrorText,NoteTag,ScreenHeading,Stars } from '../components/UI';
 import { C,FONT } from '../theme/colors';
 import { arDate,noteLabel } from '../lib/notes';
-import { Purchase } from '../lib/types';
+import { PageResult,Purchase } from '../lib/types';
 
-export function PurchasesScreen({purchases,onAdd,onCustomer}:{purchases:Purchase[];onAdd:()=>void;onCustomer:(id:string)=>void}){
-  const [search,setSearch]=useState('');const {width}=useWindowDimensions();const table=width>=920;
-  const q=search.toLowerCase().trim();const filtered=[...purchases].filter(p=>p.perfumeName.toLowerCase().includes(q)||(p.customer?.name||'').toLowerCase().includes(q)||p.noteIds.some(id=>noteLabel(id).includes(q)))
-    .sort((a,b)=>b.purchasedAt.localeCompare(a.purchasedAt));
+const PAGE_SIZE=15;
+const EMPTY:PageResult<Purchase>={items:[],total:0,page:1,pageSize:PAGE_SIZE,totalPages:0};
+
+export function PurchasesScreen({token,onAdd,onCustomer}:{token:string;purchases?:Purchase[];onAdd:()=>void;onCustomer:(id:string)=>void}){
+  const [search,setSearch]=useState('');const [page,setPage]=useState(1);const [result,setResult]=useState<PageResult<Purchase>>(EMPTY);
+  const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+  const {width}=useWindowDimensions();const table=width>=920;
+  useEffect(()=>{
+    let active=true;
+    const timer=setTimeout(()=>{
+      setLoading(true);setError('');
+      api.purchases(token,search,page,PAGE_SIZE).then(data=>{if(active)setResult(data)})
+        .catch(e=>{if(active)setError(e instanceof Error?e.message:'تعذر تحميل سجل المشتريات')})
+        .finally(()=>{if(active)setLoading(false)});
+    },220);
+    return()=>{active=false;clearTimeout(timer)};
+  },[token,search,page]);
+  const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:12}}>
       <View style={{flex:1,minWidth:245}}><ScreenHeading eyebrow="PURCHASES / HISTORY" title="المشتريات" description="كل العمليات المسجلة وتقييماتها، مرتبطة بملفات العملاء." icon="▤"/></View>
       <Button title="＋ شراء جديد" onPress={onAdd}/>
     </View>
     <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
-      <TextInput value={search} onChangeText={setSearch} placeholder="اسم العميل، العطر أو النوتة..." placeholderTextColor={C.muted}
-        style={{height:44,minWidth:210,flexGrow:1,maxWidth:460,borderRadius:11,backgroundColor:'#FFFDFC',borderColor:C.line,borderWidth:1,paddingHorizontal:13,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
-      <AText size={10} color={C.muted}>{filtered.length} عملية</AText>
+      <TextInput value={search} onChangeText={value=>{setSearch(value);setPage(1)}} placeholder="اسم العميل، العطر أو النوتة..." placeholderTextColor={C.muted}
+        returnKeyType="search" style={{height:46,minWidth:210,flexGrow:1,maxWidth:490,borderRadius:11,backgroundColor:'#FFFDFC',borderColor:C.line,borderWidth:1,paddingHorizontal:13,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
+      <AText size={10} color={C.muted}>{result.total} عملية</AText>
     </View>
+    <ErrorText message={error}/>
     <Card style={{gap:10}}>
       <AText weight="bold" size={15}>سجل المشتريات</AText>
       {table?<View style={{flexDirection:'row-reverse',padding:12,borderRadius:9,backgroundColor:'#FBF2ED'}}>
         {['العميل','العطر','النوتة','التاريخ','التقييم'].map(x=><AText key={x} style={{flex:1}} color="#896D5A" weight="bold" size={10}>{x}</AText>)}
       </View>:null}
-      {!filtered.length?<Empty text="لا توجد عمليات شراء مطابقة"/>:filtered.map(p=><Pressable key={p.id} onPress={()=>onCustomer(p.customerId)} style={{paddingVertical:table?13:15,borderBottomWidth:1,borderBottomColor:C.line,gap:8}}>
+      {loading?<Empty text="جاري تحميل سجل المشتريات..."/>:!result.items.length?<Empty text={search.trim()?'لا توجد عمليات شراء مطابقة':'لا توجد عمليات شراء مسجلة'}/>:result.items.map(p=><Pressable key={p.id} onPress={()=>onCustomer(p.customerId)} style={{paddingVertical:table?13:15,borderBottomWidth:1,borderBottomColor:C.line,gap:8}}>
         {table?<View style={{flexDirection:'row-reverse',alignItems:'center',gap:5}}>
           <AText color={C.goldDeep} weight="bold" style={{flex:1}} size={10}>{p.customer?.name||'العميل'}</AText>
           <AText weight="bold" style={{flex:1}} size={11}>{p.perfumeName}</AText>
@@ -44,5 +60,10 @@ export function PurchasesScreen({purchases,onAdd,onCustomer}:{purchases:Purchase
         </>}
       </Pressable>)}
     </Card>
+    {result.totalPages>1?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+      <Button title="السابق" variant="light" disabled={page<=1||loading} onPress={()=>setPage(value=>Math.max(1,value-1))}/>
+      <AText size={10} color={C.muted}>صفحة {page} من {pageCount} · {result.total} عملية</AText>
+      <Button title="التالي" variant="light" disabled={page>=pageCount||loading} onPress={()=>setPage(value=>Math.min(pageCount,value+1))}/>
+    </View>:null}
   </View>;
 }
