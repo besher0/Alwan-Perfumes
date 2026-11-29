@@ -8,7 +8,10 @@
     "icon": "./src/assets/brand/alwan-logo.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7F2EE",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.alwanperfumes.tablet" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.alwanperfumes.tablet"
+    },
     "android": {
       "package": "com.alwanperfumes.tablet",
       "adaptiveIcon": {
@@ -16,7 +19,15 @@
         "backgroundColor": "#2B130A"
       }
     },
-    "plugins": ["expo-font", "expo-secure-store"],
-    "extra": { "appNameAr": "علوان للعطور" }
+    "plugins": [
+      "expo-font",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "appNameAr": "علوان للعطور",
+      "eas": {
+        "projectId": "891c2a50-5dc9-4f57-967a-326db25fa377"
+      }
+    }
   }
 }
