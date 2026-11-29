@@ -3,7 +3,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { AText, Button, Card, Empty, NoteTag, ScreenHeading, SectionHeading, Stars } from '../components/UI';
 import { C } from '../theme/colors';
 import { arDate, noteLabel } from '../lib/notes';
-import { Customer, DashboardData, Purchase } from '../lib/types';
+import { Customer, DashboardData } from '../lib/types';
 
 function Metric({title,value,description,icon}:{title:string;value:string|number;description:string;icon:string}){
   return <Card style={{flexGrow:1,flexBasis:160,minHeight:122,gap:5,padding:17}}>
