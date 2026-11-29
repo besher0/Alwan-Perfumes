@@ -1,5 +1,5 @@
 export type Page = 'dashboard'|'customers'|'purchases'|'newPurchase'|'profile'|'insights';
-export type NoteId = 'rose'|'vanilla'|'oud'|'musk'|'citrus'|'wood'|'amber'|'jasmine'|'lavender';
+export type NoteId = 'wood'|'citrus'|'musk'|'oud'|'vanilla'|'jasmine'|'lavender'|'white-flowers'|'amber'|'leather'|'bergamot'|'patchouli'|'saffron'|'cardamom'|'pear'|'tonka'|'sandalwood'|'caramel'|'coconut'|'rose';
 export type Note = { id:string; nameAr:string; sortOrder:number };
 export type Customer = { id:string; name:string; phone:string; createdAt:string; purchaseCount?:number; favoriteNoteIds:string[]; purchases?:Purchase[] };
 export type Purchase = { id:string; customerId:string; perfumeName:string; purchasedAt:string; rating:number; primaryNoteId:string; noteIds:string[]; createdAt:string; customer?:{id:string;name:string;phone:string} };

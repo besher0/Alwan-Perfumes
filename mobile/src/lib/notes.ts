@@ -1,17 +1,47 @@
 import { ImageSourcePropType } from 'react-native';
+
 export const NOTE_IMAGES: Record<string,ImageSourcePropType>={
- rose:require('../assets/notes/rose.jpg'),vanilla:require('../assets/notes/vanilla.jpg'),
- oud:require('../assets/notes/oud.jpg'),musk:require('../assets/notes/musk.jpg'),
- citrus:require('../assets/notes/citrus.jpg'),wood:require('../assets/notes/wood.jpg'),
- amber:require('../assets/notes/amber.jpg'),jasmine:require('../assets/notes/jasmine.jpg'),
- lavender:require('../assets/notes/lavender.jpg'),
+  rose:require('../assets/notes/rose.jpg'),
+  vanilla:require('../assets/notes/vanilla.jpg'),
+  oud:require('../assets/notes/oud.jpg'),
+  musk:require('../assets/notes/musk.jpg'),
+  citrus:require('../assets/notes/citrus.jpg'),
+  wood:require('../assets/notes/wood.jpg'),
+  amber:require('../assets/notes/amber.jpg'),
+  jasmine:require('../assets/notes/jasmine.jpg'),
+  lavender:require('../assets/notes/lavender.jpg'),
 };
+
+export const NOTE_SPRITE=require('../assets/notes/note-sprite.jpg');
+export const NOTE_SPRITE_CELLS: Record<string,{col:number;row:number}>={
+  'white-flowers':{col:0,row:0}, leather:{col:1,row:0},
+  bergamot:{col:2,row:0}, patchouli:{col:3,row:0},
+  saffron:{col:0,row:1}, cardamom:{col:1,row:1},
+  pear:{col:2,row:1}, tonka:{col:3,row:1},
+  sandalwood:{col:0,row:2}, caramel:{col:1,row:2}, coconut:{col:2,row:2},
+};
+
 export const FALLBACK_NOTES=[
- {id:'rose',nameAr:'ورد',sortOrder:0}, {id:'vanilla',nameAr:'فانيلا',sortOrder:1},
- {id:'oud',nameAr:'عود',sortOrder:2}, {id:'musk',nameAr:'مسك',sortOrder:3},
- {id:'citrus',nameAr:'حمضيات',sortOrder:4}, {id:'wood',nameAr:'خشبي',sortOrder:5},
- {id:'amber',nameAr:'عنبر',sortOrder:6}, {id:'jasmine',nameAr:'ياسمين',sortOrder:7},
- {id:'lavender',nameAr:'لافندر',sortOrder:8},
+  {id:'wood',nameAr:'الأخشاب',sortOrder:0},
+  {id:'citrus',nameAr:'الحمضيات',sortOrder:1},
+  {id:'musk',nameAr:'المسك',sortOrder:2},
+  {id:'oud',nameAr:'العود',sortOrder:3},
+  {id:'vanilla',nameAr:'الفانيلا',sortOrder:4},
+  {id:'jasmine',nameAr:'الياسمين',sortOrder:5},
+  {id:'lavender',nameAr:'الخزامى',sortOrder:6},
+  {id:'white-flowers',nameAr:'الزهور البيضاء',sortOrder:7},
+  {id:'amber',nameAr:'العنبر',sortOrder:8},
+  {id:'leather',nameAr:'الجلود',sortOrder:9},
+  {id:'bergamot',nameAr:'البرغموت',sortOrder:10},
+  {id:'patchouli',nameAr:'الباتشولي',sortOrder:11},
+  {id:'saffron',nameAr:'الزعفران',sortOrder:12},
+  {id:'cardamom',nameAr:'الهال',sortOrder:13},
+  {id:'pear',nameAr:'الكمثرى',sortOrder:14},
+  {id:'tonka',nameAr:'التونكا',sortOrder:15},
+  {id:'sandalwood',nameAr:'الصندل',sortOrder:16},
+  {id:'caramel',nameAr:'الكراميل',sortOrder:17},
+  {id:'coconut',nameAr:'جوز الهند',sortOrder:18},
+  {id:'rose',nameAr:'ورد',sortOrder:19},
 ];
 export const noteLabel=(id:string)=>FALLBACK_NOTES.find(n=>n.id===id)?.nameAr||id;
 export function today(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}

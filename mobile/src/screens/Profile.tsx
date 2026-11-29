@@ -1,15 +1,15 @@
 import React,{useEffect,useState} from 'react';
-import { Image,Pressable,View,useWindowDimensions } from 'react-native';
+import { Pressable,View,useWindowDimensions } from 'react-native';
 import { api } from '../lib/api';
 import { Customer,CustomerAnalytics,NoteStat } from '../lib/types';
-import { FALLBACK_NOTES,NOTE_IMAGES,arDate,noteLabel } from '../lib/notes';
+import { FALLBACK_NOTES,arDate,noteLabel } from '../lib/notes';
 import { C } from '../theme/colors';
-import { AText,Button,Card,Empty,ErrorText,NoteTag,NoteGrid,ScreenHeading,SectionHeading,Stars } from '../components/UI';
+import { AText,Button,Card,Empty,ErrorText,NoteTag,NoteGrid,NoteArtwork,ScreenHeading,SectionHeading,Stars } from '../components/UI';
 
 function TasteBars({rows}:{rows:NoteStat[]}){
   return <View style={{gap:15}}>
     {!rows.length?<Empty text="التحليلات ستظهر بعد تسجيل مشتريات العميل."/>:rows.slice(0,6).map(n=><View key={n.noteId} style={{flexDirection:'row-reverse',alignItems:'center',gap:8}}>
-      <Image source={NOTE_IMAGES[n.noteId]||NOTE_IMAGES.rose} resizeMode="contain" style={{width:33,height:34}}/>
+      <NoteArtwork id={n.noteId} size={34}/>
       <View style={{width:70}}><AText weight="bold" size={10}>{n.name}</AText></View>
       <View style={{flex:1,height:9,borderRadius:20,backgroundColor:'#F2E8E1',overflow:'hidden'}}><View style={{alignSelf:'flex-end',width: `${Math.min(100,n.avgRating/5*100)}%` as `${number}%`,height:'100%',borderRadius:20,backgroundColor:C.gold}}/></View>
       <AText color={C.goldDeep} size={10} weight="bold">{n.avgRating.toFixed(1)} ★</AText>

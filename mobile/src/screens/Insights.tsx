@@ -1,10 +1,10 @@
 import React,{useEffect,useState} from 'react';
-import { Image,Pressable,ScrollView,View,useWindowDimensions } from 'react-native';
+import { Pressable,ScrollView,View,useWindowDimensions } from 'react-native';
 import { api } from '../lib/api';
 import { Customer,CustomerAnalytics,NoteStat } from '../lib/types';
-import { NOTE_IMAGES } from '../lib/notes';
+
 import { C } from '../theme/colors';
-import { AText,Button,Card,Empty,ErrorText,NoteTag,ScreenHeading,SectionHeading } from '../components/UI';
+import { AText,Button,Card,Empty,ErrorText,NoteTag,NoteArtwork,ScreenHeading,SectionHeading } from '../components/UI';
 
 function Bars({rows,kind}:{rows:NoteStat[];kind:'rating'|'count'}){
   const max=kind==='count'?Math.max(1,...rows.map(r=>r.count)):5;
@@ -12,7 +12,7 @@ function Bars({rows,kind}:{rows:NoteStat[];kind:'rating'|'count'}){
     {!rows.length?<Empty text="التحليلات ستظهر بمجرد تسجيل شراء وتقييم."/>:rows.map(n=>{
       const value=kind==='count'?n.count:n.avgRating;
       return <View key={n.noteId} style={{flexDirection:'row-reverse',gap:9,alignItems:'center'}}>
-        <Image source={NOTE_IMAGES[n.noteId]||NOTE_IMAGES.rose} resizeMode="contain" style={{width:32,height:34}}/>
+        <NoteArtwork id={n.noteId} size={34}/>
         <AText weight="bold" size={10} style={{width:65}}>{n.name}</AText>
         <View style={{flex:1,backgroundColor:'#F1E7DF',height:9,borderRadius:10,overflow:'hidden'}}>
           <View style={{alignSelf:'flex-end',height:'100%',borderRadius:10,width: `${Math.min(100,value/max*100)}%` as `${number}%`,backgroundColor:kind==='rating'?C.gold:C.rose}}/>
@@ -27,7 +27,7 @@ function MiniStat({title,value,image}:{title:string;value:string|number;image?:s
   return <Card style={{flexGrow:1,flexBasis:160,minHeight:110,gap:9,padding:16}}>
     <AText color={C.muted} size={10}>{title}</AText>
     <View style={{flexDirection:'row-reverse',gap:8,alignItems:'center'}}>
-      {image?<Image source={NOTE_IMAGES[image]||NOTE_IMAGES.rose} style={{width:48,height:49}} resizeMode="contain"/>:null}
+      {image?<NoteArtwork id={image} size={49}/>:null}
       <AText weight="extra" size={image?14:22}>{value}</AText>
     </View>
   </Card>;

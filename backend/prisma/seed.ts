@@ -4,15 +4,26 @@ import { hashPassword } from '../src/auth/password';
 
 const db=new PrismaClient();
 const notes=[
+  {id:'wood',nameAr:'الأخشاب'},
+  {id:'citrus',nameAr:'الحمضيات'},
+  {id:'musk',nameAr:'المسك'},
+  {id:'oud',nameAr:'العود'},
+  {id:'vanilla',nameAr:'الفانيلا'},
+  {id:'jasmine',nameAr:'الياسمين'},
+  {id:'lavender',nameAr:'الخزامى'},
+  {id:'white-flowers',nameAr:'الزهور البيضاء'},
+  {id:'amber',nameAr:'العنبر'},
+  {id:'leather',nameAr:'الجلود'},
+  {id:'bergamot',nameAr:'البرغموت'},
+  {id:'patchouli',nameAr:'الباتشولي'},
+  {id:'saffron',nameAr:'الزعفران'},
+  {id:'cardamom',nameAr:'الهال'},
+  {id:'pear',nameAr:'الكمثرى'},
+  {id:'tonka',nameAr:'التونكا'},
+  {id:'sandalwood',nameAr:'الصندل'},
+  {id:'caramel',nameAr:'الكراميل'},
+  {id:'coconut',nameAr:'جوز الهند'},
   {id:'rose',nameAr:'ورد'},
-  {id:'vanilla',nameAr:'فانيلا'},
-  {id:'oud',nameAr:'عود'},
-  {id:'musk',nameAr:'مسك'},
-  {id:'citrus',nameAr:'حمضيات'},
-  {id:'wood',nameAr:'خشبي'},
-  {id:'amber',nameAr:'عنبر'},
-  {id:'jasmine',nameAr:'ياسمين'},
-  {id:'lavender',nameAr:'لافندر'},
 ];
 async function main(){
   for (const [i,n] of notes.entries()) await db.fragranceNote.upsert({where:{id:n.id},update:{nameAr:n.nameAr,sortOrder:i},create:{...n,sortOrder:i}});

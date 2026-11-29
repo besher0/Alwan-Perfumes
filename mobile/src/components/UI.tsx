@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import { ActivityIndicator, Image, Pressable, StyleProp, Text, TextInput, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { C, FONT } from '../theme/colors';
-import { NOTE_IMAGES, noteLabel } from '../lib/notes';
+import { NOTE_IMAGES, NOTE_SPRITE, NOTE_SPRITE_CELLS, noteLabel } from '../lib/notes';
 
 export function AText({ children, weight='regular', size=14, color=C.ink, style, numberOfLines }: {
   children?:React.ReactNode;weight?:'regular'|'bold'|'extra';size?:number;color?:string;style?:StyleProp<TextStyle>;numberOfLines?:number;
@@ -57,6 +57,14 @@ export function ScreenHeading({eyebrow,title,description,icon='✧'}:{eyebrow:st
       <AText color={C.muted} size={11}>{description}</AText>
     </View>
   </View>;
+}
+
+export function NoteArtwork({id,size=64}:{id:string;size?:number}){
+  const cell=NOTE_SPRITE_CELLS[id];
+  if(cell) return <View style={{width:size,height:size,overflow:'hidden',borderRadius:8,backgroundColor:'#F7E5E3'}}>
+    <Image source={NOTE_SPRITE} resizeMode="stretch" style={{position:'absolute',width:size*4,height:size*3,left:-cell.col*size,top:-cell.row*size}} accessible={false}/>
+  </View>;
+  return <Image source={NOTE_IMAGES[id]||NOTE_IMAGES.rose} resizeMode="contain" style={{width:size,height:size}} accessible={false}/>;
 }
 
 export function Stars({rating,onChange,size=24}:{rating:number;onChange?:(v:number)=>void;size?:number}) {
@@ -119,12 +127,7 @@ export function NoteTile({id,selected=false,onPress,width=112,disabled=false,com
       opacity:pressed?0.84:1,position:'relative',
     })}
   >
-    <Image
-      source={NOTE_IMAGES[id]||NOTE_IMAGES.rose}
-      style={{width:'100%',maxWidth:compact?105:110,height:imageHeight}}
-      resizeMode="contain"
-      accessible={false}
-    />
+    <NoteArtwork id={id} size={imageHeight}/>
     <AText
       weight="bold" size={fontSize}
       numberOfLines={1}
@@ -144,7 +147,7 @@ export function NoteTag({id}:{id:string}){
     borderColor:'#E6D8CE',borderWidth:1,backgroundColor:'#FFFAF7',
     borderRadius:10,paddingVertical:3,paddingHorizontal:8,minHeight:37,
   }}>
-    <Image source={NOTE_IMAGES[id]||NOTE_IMAGES.rose} resizeMode="contain" style={{width:31,height:30}} accessible={false}/>
+    <NoteArtwork id={id} size={30}/>
     <AText weight="bold" size={10} color="#795B46" style={{lineHeight:17}}>{noteLabel(id)}</AText>
   </View>;
 }
