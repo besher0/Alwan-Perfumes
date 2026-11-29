@@ -10,3 +10,7 @@ export class CreatePurchaseDto {
   // If omitted, do not replace the customer's existing preferences.
   @IsOptional() @IsArray() @ArrayUnique() @IsString({each:true}) favoriteNoteIds?: string[];
 }
+
+export class UpdatePurchaseRatingDto {
+  @IsInt() @Min(1) @Max(5) rating!: number;
+}

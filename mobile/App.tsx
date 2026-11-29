@@ -75,9 +75,9 @@ function Workspace(){
   {error?<View style={{marginBottom:13,gap:7}}><ErrorText message={error}/><Button title="إعادة المحاولة" onPress={()=>{void refresh()}} variant="outline"/></View>:null}
   {page==='dashboard'?<DashboardScreen data={dashboard} customers={customers} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer} onPurchases={()=>setPage('purchases')} onInsights={openInsights}/>:null}
   {page==='customers'?<CustomersScreen token={token} onAdd={addCustomer} onOpen={openCustomer}/>:null}
-  {page==='purchases'?<PurchasesScreen token={token} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer}/>:null}
+  {page==='purchases'?<PurchasesScreen onRatingChanged={refresh} token={token} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer}/>:null}
   {page==='newPurchase'?<NewPurchaseScreen token={token} initialCustomerId={currentId} onCreateCustomer={()=>setPage('customers')} onSave={savePurchase} onSaveAndShare={savePurchaseAndShare}/>:null}
-  {page==='profile'&&currentId?<ProfileScreen token={token} id={currentId} onBack={()=>setPage('customers')} onNewPurchase={()=>setPage('newPurchase')} onInsights={()=>openInsights(currentId)} onShareText={()=>shareText(currentId)} onSharePdf={()=>sharePdf(currentId)}/>:null}
+  {page==='profile'&&currentId?<ProfileScreen onRatingChanged={refresh} token={token} id={currentId} onBack={()=>setPage('customers')} onNewPurchase={()=>setPage('newPurchase')} onInsights={()=>openInsights(currentId)} onShareText={()=>shareText(currentId)} onSharePdf={()=>sharePdf(currentId)}/>:null}
   {page==='insights'?<InsightsScreen token={token} initialCustomerId={currentId} onSelectCustomer={setCurrentId} onShareText={shareText} onSharePdf={sharePdf}/>:null}
  </Layout>;
 }

@@ -1,7 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import { Pressable,View,useWindowDimensions } from 'react-native';
 import { api } from '../lib/api';
-import { Customer,CustomerAnalytics,NoteStat } from '../lib/types';
+import { PurchaseRatingEditor } from '../components/PurchaseRatingEditor';
+import { Customer,CustomerAnalytics,NoteStat,Purchase } from '../lib/types';
 import { FALLBACK_NOTES,arDate,noteLabel } from '../lib/notes';
 import { C } from '../theme/colors';
 import { AText,Button,Card,Empty,ErrorText,NoteTag,NoteGrid,NoteArtwork,ScreenHeading,SectionHeading,Stars } from '../components/UI';
@@ -17,8 +18,8 @@ function TasteBars({rows}:{rows:NoteStat[]}){
   </View>;
 }
 
-export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack,onNewPurchase}:{
- token:string;id:string;onInsights:()=>void;onShareText:()=>Promise<void>;onSharePdf:()=>Promise<void>;onBack:()=>void;onNewPurchase:()=>void;
+export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack,onNewPurchase,onRatingChanged}:{
+ token:string;id:string;onInsights:()=>void;onShareText:()=>Promise<void>;onSharePdf:()=>Promise<void>;onBack:()=>void;onNewPurchase:()=>void;onRatingChanged:()=>Promise<void>;
 }){
   const [customer,setCustomer]=useState<Customer|null>(null);const [stats,setStats]=useState<CustomerAnalytics|null>(null);
   const [error,setError]=useState('');const [editing,setEditing]=useState(false);const [editNotes,setEditNotes]=useState<string[]>([]);
@@ -27,6 +28,10 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
     .then(([c,a])=>{if(active){setCustomer(c);setStats(a);setEditNotes(c.favoriteNoteIds)}})
     .catch(e=>{if(active)setError(e instanceof Error?e.message:'تعذر تحميل الملف')});return()=>{active=false};},[token,id]);
   const saveFavorites=async()=>{setSaving(true);setError('');try{const updated=await api.updateFavorites(token,id,editNotes);setCustomer(updated);setStats(await api.analytics(token,id));setEditing(false)}catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ')}finally{setSaving(false)}};
+  const ratingSaved=async(updated:Purchase)=>{
+    setCustomer(prev=>prev?{...prev,purchases:prev.purchases?.map(p=>p.id===updated.id?{...p,rating:updated.rating}:p)}:prev);
+    try{setStats(await api.analytics(token,id));await onRatingChanged()}catch(e){setError(e instanceof Error?e.message:'تم حفظ التقييم، تعذر تحديث التحليلات')}
+  };
   return <View style={{gap:16}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',gap:12,flexWrap:'wrap'}}>
       <View style={{flex:1,minWidth:240}}><ScreenHeading eyebrow="CLIENT / PROFILE" title="ملف العميل" description="سجل المشتريات وتفضيلات الذوق العطري لهذا الزبون." icon="♙"/></View>
@@ -62,6 +67,7 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
           <SectionHeading title="مشتريات الزبون" icon="▤" description="تاريخ العطر والنوتات الموجودة فيه وتقييم العملية"/>
           {!customer.purchases?.length?<Empty text="لم يسجل هذا العميل أي شراء بعد"/>:customer.purchases.map(p=><View key={p.id} style={{borderWidth:1,borderColor:'#EDE2DA',borderRadius:12,padding:13,marginBottom:10,backgroundColor:'#FFFDFC',gap:9}}>
             <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><AText weight="bold" size={13}>{p.perfumeName}</AText><Stars rating={p.rating} size={14}/></View>
+            <PurchaseRatingEditor token={token} purchase={p} onSaved={ratingSaved}/>
             <AText size={10} color={C.muted}>{arDate(p.purchasedAt)} · النوتة الرئيسية: {noteLabel(p.primaryNoteId)}</AText>
             <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{p.noteIds.map(noteId=><NoteTag key={noteId} id={noteId}/>)}</View>
           </View>)}

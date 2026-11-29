@@ -90,6 +90,7 @@ export const api={
   createCustomer:(token:string,input:{name:string;phone:string;favoriteNoteIds:string[]})=>request<Customer>('/customers',token,'POST',input),
   updateFavorites:(token:string,id:string,noteIds:string[])=>request<Customer>('/customers/'+id+'/favorites',token,'PATCH',{noteIds}),
   purchases:async(token:string,search='',page=1,pageSize=15)=>normalizePage(await request<unknown>('/purchases'+queryString(search,page,pageSize),token),page,pageSize,isPurchaseItem,p=>purchaseMatches(p,search)),
+  updatePurchaseRating:(token:string,id:string,rating:number)=>request<Purchase>('/purchases/'+encodeURIComponent(id)+'/rating',token,'PATCH',{rating}),
   createPurchase:(token:string,input:NewPurchaseDto)=>request<Purchase>('/purchases',token,'POST',input),
   analytics:(token:string,id:string)=>request<CustomerAnalytics>('/customers/'+id+'/analytics',token),
   share:(token:string,id:string)=>request<{phone:string;message:string}>('/customers/'+id+'/share-summary',token),

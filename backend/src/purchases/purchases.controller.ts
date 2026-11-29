@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { OwnerGuard } from '../auth/auth.guard';
 import { PurchasesService } from './purchases.service';
-import { CreatePurchaseDto } from './purchases.dto';
+import { CreatePurchaseDto, UpdatePurchaseRatingDto } from './purchases.dto';
 @UseGuards(OwnerGuard)
 @Controller('purchases')
 export class PurchasesController {
@@ -12,5 +12,6 @@ export class PurchasesController {
     @Query('pageSize') pageSize?:string,
     @Query('customerId') customerId?:string,
   ){return this.service.list(search,Number(page)||1,Number(pageSize)||15,page!==undefined||pageSize!==undefined,customerId);}
+  @Patch(':id/rating') updateRating(@Param('id',ParseUUIDPipe) id:string,@Body() dto:UpdatePurchaseRatingDto){return this.service.updateRating(id,dto.rating);}
   @Post() create(@Body() dto:CreatePurchaseDto){return this.service.create(dto);}
 }

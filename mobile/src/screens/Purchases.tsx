@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
+import { PurchaseRatingEditor } from '../components/PurchaseRatingEditor';
 import { api } from '../lib/api';
 import { AText,Button,Card,Empty,ErrorText,NoteTag,ScreenHeading,Stars } from '../components/UI';
 import { C,FONT } from '../theme/colors';
@@ -9,7 +10,7 @@ import { PageResult,Purchase } from '../lib/types';
 const PAGE_SIZE=15;
 const EMPTY:PageResult<Purchase>={items:[],total:0,page:1,pageSize:PAGE_SIZE,totalPages:0};
 
-export function PurchasesScreen({token,onAdd,onCustomer}:{token:string;purchases?:Purchase[];onAdd:()=>void;onCustomer:(id:string)=>void}){
+export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:string;purchases?:Purchase[];onAdd:()=>void;onCustomer:(id:string)=>void;onRatingChanged:()=>Promise<void>}){
   const [search,setSearch]=useState('');const [page,setPage]=useState(1);const [result,setResult]=useState<PageResult<Purchase>>(EMPTY);
   const [loading,setLoading]=useState(true);const [error,setError]=useState('');
   const {width}=useWindowDimensions();const table=width>=920;
@@ -40,7 +41,7 @@ export function PurchasesScreen({token,onAdd,onCustomer}:{token:string;purchases
       {table?<View style={{flexDirection:'row-reverse',padding:12,borderRadius:9,backgroundColor:'#FBF2ED'}}>
         {['العميل','العطر','النوتة','التاريخ','التقييم'].map(x=><AText key={x} style={{flex:1}} color="#896D5A" weight="bold" size={10}>{x}</AText>)}
       </View>:null}
-      {loading?<Empty text="جاري تحميل سجل المشتريات..."/>:!result.items.length?<Empty text={search.trim()?'لا توجد عمليات شراء مطابقة':'لا توجد عمليات شراء مسجلة'}/>:result.items.map(p=><Pressable key={p.id} onPress={()=>onCustomer(p.customerId)} style={{paddingVertical:table?13:15,borderBottomWidth:1,borderBottomColor:C.line,gap:8}}>
+      {loading?<Empty text="جاري تحميل سجل المشتريات..."/>:!result.items.length?<Empty text={search.trim()?'لا توجد عمليات شراء مطابقة':'لا توجد عمليات شراء مسجلة'}/>:result.items.map(p=><View key={p.id} style={{paddingVertical:table?13:15,borderBottomWidth:1,borderBottomColor:C.line,gap:8}}><Pressable onPress={()=>onCustomer(p.customerId)} style={{gap:8}}>
         {table?<View style={{flexDirection:'row-reverse',alignItems:'center',gap:5}}>
           <AText color={C.goldDeep} weight="bold" style={{flex:1}} size={10}>{p.customer?.name||'العميل'}</AText>
           <AText weight="bold" style={{flex:1}} size={11}>{p.perfumeName}</AText>
@@ -58,7 +59,9 @@ export function PurchasesScreen({token,onAdd,onCustomer}:{token:string;purchases
           <AText size={10} color={C.muted}>النوتة الرئيسية: {noteLabel(p.primaryNoteId)}</AText>
           <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{p.noteIds.map(id=><NoteTag key={id} id={id}/>)}</View>
         </>}
-      </Pressable>)}
+      </Pressable>
+        <PurchaseRatingEditor token={token} purchase={p} onSaved={async updated=>{setResult(prev=>({...prev,items:prev.items.map(item=>item.id===updated.id?{...item,rating:updated.rating}:item)}));await onRatingChanged()}}/>
+      </View>)}
     </Card>
     {result.totalPages>1?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
       <Button title="السابق" variant="light" disabled={page<=1||loading} onPress={()=>setPage(value=>Math.max(1,value-1))}/>

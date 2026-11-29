@@ -37,6 +37,16 @@ export class PurchasesService {
     const items=rows.map(purchaseOutput);
     return paginated?{items,total,page:currentPage,pageSize:take||15,totalPages:Math.ceil(total/(take||15))}:items;
   }
+  async updateRating(id:string,rating:number) {
+    try {
+      const updated=await this.db.purchase.update({where:{id},data:{rating},include:{notes:true,customer:{select:{id:true,name:true,phone:true}}}});
+      return purchaseOutput(updated);
+    } catch(e) {
+      if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==='P2025')throw new NotFoundException('عملية الشراء غير موجودة');
+      throw e;
+    }
+  }
+
   async create(dto:CreatePurchaseDto) {
     const notes = normalizeNoteIds(dto.noteIds);
     const favorites = dto.favoriteNoteIds===undefined ? undefined : normalizeNoteIds(dto.favoriteNoteIds);
