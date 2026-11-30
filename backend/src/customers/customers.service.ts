@@ -98,7 +98,7 @@ export class CustomersService {
       'الأعلى تقييمًا: ' + (analytics.mostLiked[0] ? analytics.mostLiked[0].name + ' (' + analytics.mostLiked[0].avgRating + '/5)' : 'لا توجد تقييمات'),
       'الأكثر شراءً: ' + (analytics.mostPurchased[0] ? analytics.mostPurchased[0].name + ' (' + analytics.mostPurchased[0].count + ')' : 'لا توجد مشتريات'),
       '',
-      'شكرًا لثقتك بعلوان للعطور 🌷'
+      'بانتظار انطباعك عن عطور علوان,ذوقك يهمنا ورأيك يصنع الفرق (أهلا بك)'
     ];
     return {phone:customer.phone,message:lines.join('\n')};
   }
