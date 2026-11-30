@@ -2,7 +2,7 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import { ActivityIndicator,Alert,Linking,View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
+import { sharePdfToWhatsApp,normalizeWhatsAppPhone } from './src/lib/whatsapp';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
 import { Layout } from './src/components/Layout';
@@ -57,13 +57,12 @@ function Workspace(){
  };
  const shareText=(customerId:string)=>withShare('text',async()=>{
   const share=await api.share(token,customerId);
-  const url='https://wa.me/'+share.phone+'?text='+encodeURIComponent(share.message);
+  const url='https://wa.me/'+normalizeWhatsAppPhone(share.phone)+'?text='+encodeURIComponent(share.message);
   await Linking.openURL(url);
  });
  const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
-  const available=await Sharing.isAvailableAsync();
-  if(!available)throw new Error('مشاركة ملفات PDF غير متاحة على هذا الجهاز');
   const share=await api.share(token,customerId);
+  const phone=normalizeWhatsAppPhone(share.phone);
   const lines=escapeHtml(share.message).replace(/\r?\n/g,'<br/>');
   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/><style>'+
     '@page{size:A4;margin:22mm}body{font-family:Arial,sans-serif;direction:rtl;text-align:right;color:#392a25;line-height:2;background:#fff}'+
@@ -71,15 +70,7 @@ function Workspace(){
     '.content{font-size:14px;white-space:normal;line-height:2.1}'+
     '</style></head><body><div class="brand">علوان للعطور</div><div class="content">'+lines+'</div></body></html>';
   const file=await Print.printToFileAsync({html});
-  try{
-    await Sharing.shareAsync(file.uri,{mimeType:'application/pdf',dialogTitle:'إرسال ملخص مشتريات العميل',UTI:'com.adobe.pdf'});
-  }catch(e){
-    const message=e instanceof Error?e.message:String(e);
-    if(message.includes('Another share request is being processed')){
-      throw new Error('هناك نافذة مشاركة سابقة لم تُغلق بعد. أغلقها ثم حاول مجدداً. إذا استمرت المشكلة، أغلق التطبيق بالكامل وافتحه من جديد.');
-    }
-    throw new Error('تعذر مشاركة ملف PDF: '+message);
-  }
+  await sharePdfToWhatsApp(file.uri,phone);
  });
  const savePurchaseAndShare=async(dto:NewPurchaseDto)=>{
   const p=await api.createPurchase(token,dto);await refresh();openCustomer(p.customerId);

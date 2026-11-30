@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <queries>
+    <package android:name="com.whatsapp" />
+    <package android:name="com.whatsapp.w4b" />
+  </queries>
+  <application>
+    <provider
+      android:name="expo.modules.alwanwhatsapp.AlwanPdfProvider"
+      android:authorities="${applicationId}.alwan.whatsapp.files"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/alwan_whatsapp_paths" />
+    </provider>
+  </application>
+</manifest>
