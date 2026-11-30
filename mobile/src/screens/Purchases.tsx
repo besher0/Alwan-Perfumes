@@ -27,21 +27,21 @@ export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:
   const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:12}}>
-      <View style={{flex:1,minWidth:245}}><ScreenHeading eyebrow="PURCHASES / HISTORY" title="المشتريات" description="كل العمليات المسجلة وتقييماتها، مرتبطة بملفات العملاء." icon="▤"/></View>
+      <View style={{flex:1,minWidth:245}}><ScreenHeading eyebrow="PURCHASES / HISTORY" title="المشتريات" description="العطور المسجلة ضمن عمليات الشراء وتقييم كل عطر، مرتبطة بملفات العملاء." icon="▤"/></View>
       <Button title="＋ شراء جديد" onPress={onAdd}/>
     </View>
     <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
       <TextInput value={search} onChangeText={value=>{setSearch(value);setPage(1)}} placeholder="اسم العميل، العطر أو النوتة..." placeholderTextColor={C.muted}
         returnKeyType="search" style={{height:46,minWidth:210,flexGrow:1,maxWidth:490,borderRadius:11,backgroundColor:'#FFFDFC',borderColor:C.line,borderWidth:1,paddingHorizontal:13,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
-      <AText size={10} color={C.muted}>{result.total} عملية</AText>
+      <AText size={10} color={C.muted}>{result.total} عطر</AText>
     </View>
     <ErrorText message={error}/>
     <Card style={{gap:10}}>
-      <AText weight="bold" size={15}>سجل المشتريات</AText>
+      <AText weight="bold" size={15}>سجل العطور المشتراة</AText>
       {table?<View style={{flexDirection:'row-reverse',padding:12,borderRadius:9,backgroundColor:'#FBF2ED'}}>
         {['العميل','العطر','النوتة','التاريخ','التقييم'].map(x=><AText key={x} style={{flex:1}} color="#896D5A" weight="bold" size={10}>{x}</AText>)}
       </View>:null}
-      {loading?<Empty text="جاري تحميل سجل المشتريات..."/>:!result.items.length?<Empty text={search.trim()?'لا توجد عمليات شراء مطابقة':'لا توجد عمليات شراء مسجلة'}/>:result.items.map(p=><View key={p.id} style={{paddingVertical:table?13:15,borderBottomWidth:1,borderBottomColor:C.line,gap:8}}><Pressable onPress={()=>onCustomer(p.customerId)} style={{gap:8}}>
+      {loading?<Empty text="جاري تحميل سجل المشتريات..."/>:!result.items.length?<Empty text={search.trim()?'لا توجد عطور مطابقة':'لا توجد عطور مسجلة'}/>:result.items.map(p=><View key={p.id} style={{paddingVertical:table?13:15,borderBottomWidth:1,borderBottomColor:C.line,gap:8}}><Pressable onPress={()=>onCustomer(p.customerId)} style={{gap:8}}>
         {table?<View style={{flexDirection:'row-reverse',alignItems:'center',gap:5}}>
           <AText color={C.goldDeep} weight="bold" style={{flex:1}} size={10}>{p.customer?.name||'العميل'}</AText>
           <AText weight="bold" style={{flex:1}} size={11}>{p.perfumeName}</AText>
@@ -65,7 +65,7 @@ export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:
     </Card>
     {result.totalPages>1?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
       <Button title="السابق" variant="light" disabled={page<=1||loading} onPress={()=>setPage(value=>Math.max(1,value-1))}/>
-      <AText size={10} color={C.muted}>صفحة {page} من {pageCount} · {result.total} عملية</AText>
+      <AText size={10} color={C.muted}>صفحة {page} من {pageCount} · {result.total} عطر</AText>
       <Button title="التالي" variant="light" disabled={page>=pageCount||loading} onPress={()=>setPage(value=>Math.min(pageCount,value+1))}/>
     </View>:null}
   </View>;

@@ -1,8 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnalyticsService } from '../analytics/analytics.service';
-import { CreateCustomerDto } from './customers.dto';
+import { CreateCustomerDto, UpdateCustomerDto } from './customers.dto';
 import { ensureNotesExist, normalizePhone, normalizeNoteIds } from '../common/note.utils';
 import { purchaseOutput } from '../common/serialize';
 
@@ -20,7 +20,7 @@ export class CustomersService {
       searchFilters.push({ name: { contains: q, mode: 'insensitive' } });
       if (digits) searchFilters.push({ phone: { contains: digits } });
     }
-    const where: Prisma.CustomerWhereInput = q ? { OR: searchFilters } : {};
+    const where: Prisma.CustomerWhereInput = {deletedAt:null,...(q?{OR:searchFilters}:{})};
     const [rows, total] = await Promise.all([
       this.db.customer.findMany({
         where,
@@ -36,11 +36,14 @@ export class CustomersService {
       where: { customerId: { in: ids } },
       _avg: { rating: true },
     }) : [];
+    const groups = ids.length ? await this.db.purchase.groupBy({by:['customerId','operationId'],where:{customerId:{in:ids}}}) : [];
+    const operations=new Map<string,number>();
+    for(const g of groups)operations.set(g.customerId,(operations.get(g.customerId)||0)+1);
     const averageByCustomer = new Map<string, number>();
     for (const row of ratings) averageByCustomer.set(row.customerId, row._avg.rating || 0);
     const items = rows.map(c => ({
       id: c.id, name: c.name, phone: c.phone, createdAt: c.createdAt.toISOString(),
-      purchaseCount: c._count.purchases, averageRating: averageByCustomer.get(c.id) || 0,
+      purchaseCount: c._count.purchases, operationCount:operations.get(c.id)||0, averageRating: averageByCustomer.get(c.id) || 0,
       favoriteNoteIds: c.favoriteNotes.map(n => n.noteId),
     }));
     return paginated ? {
@@ -49,9 +52,9 @@ export class CustomersService {
   }
 
   async one(id: string) {
-    const row = await this.db.customer.findUnique({where:{id},include:{favoriteNotes:true,purchases:{orderBy:[{purchasedAt:'desc'},{createdAt:'desc'}],include:{notes:true,primaryNote:true}}}});
+    const row = await this.db.customer.findFirst({where:{id,deletedAt:null},include:{favoriteNotes:true,purchases:{orderBy:[{purchasedAt:'desc'},{createdAt:'desc'}],include:{notes:true,primaryNote:true}}}});
     if (!row) throw new NotFoundException('العميل غير موجود');
-    return {id:row.id,name:row.name,phone:row.phone,createdAt:row.createdAt.toISOString(),favoriteNoteIds:row.favoriteNotes.map(f=>f.noteId),purchases:row.purchases.map(purchaseOutput)};
+    return {id:row.id,name:row.name,phone:row.phone,privateNote:row.privateNote,createdAt:row.createdAt.toISOString(),favoriteNoteIds:row.favoriteNotes.map(f=>f.noteId),purchases:row.purchases.map(purchaseOutput)};
   }
 
   async create(dto: CreateCustomerDto) {
@@ -59,7 +62,7 @@ export class CustomersService {
     await ensureNotesExist(this.db, favoriteNoteIds);
     try {
       const c = await this.db.customer.create({
-        data: {name: dto.name.trim(),phone:normalizePhone(dto.phone),favoriteNotes:{create:favoriteNoteIds.map(noteId=>({noteId}))}}
+        data: {name: dto.name.trim(),phone:normalizePhone(dto.phone),privateNote:dto.privateNote?.trim()||'',favoriteNotes:{create:favoriteNoteIds.map(noteId=>({noteId}))}}
       });
       return this.one(c.id);
     } catch(e) {
@@ -71,12 +74,34 @@ export class CustomersService {
   async updateFavorites(id: string, noteIds: string[]) {
     const selected = normalizeNoteIds(noteIds);
     await ensureNotesExist(this.db, selected);
-    if (!await this.db.customer.findUnique({where:{id},select:{id:true}})) throw new NotFoundException('العميل غير موجود');
+    if (!await this.db.customer.findFirst({where:{id,deletedAt:null},select:{id:true}})) throw new NotFoundException('العميل غير موجود');
     await this.db.$transaction(async tx=>{
       await tx.customerFavoriteNote.deleteMany({where:{customerId:id}});
       if(selected.length) await tx.customerFavoriteNote.createMany({data:selected.map(noteId=>({customerId:id,noteId}))});
     });
     return this.one(id);
+  }
+
+  async update(id:string,dto:UpdateCustomerDto){
+    if(dto.name!=null&&dto.name.trim().length<2)throw new BadRequestException('اسم العميل غير صالح');
+    try{
+      const changed=await this.db.customer.updateMany({where:{id,deletedAt:null},data:{
+        ...(dto.name!=null?{name:dto.name.trim()}:{}),
+        ...(dto.phone!=null?{phone:normalizePhone(dto.phone)}:{}),
+        ...(dto.privateNote!=null?{privateNote:dto.privateNote.trim()}:{})
+      }});
+      if(!changed.count)throw new NotFoundException('العميل غير موجود');
+      return this.one(id);
+    }catch(e){
+      if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==='P2002')throw new ConflictException('رقم الهاتف مسجل مسبقًا، بما في ذلك العملاء المؤرشفون');
+      throw e;
+    }
+  }
+
+  async remove(id:string){
+    const changed=await this.db.customer.updateMany({where:{id,deletedAt:null},data:{deletedAt:new Date()}});
+    if(!changed.count)throw new NotFoundException('العميل غير موجود');
+    return {success:true};
   }
 
   async share(id: string) {
@@ -86,7 +111,8 @@ export class CustomersService {
     const lines = [
       '🌸 علوان للعطور | ملخص مشترياتك',
       'العميل: ' + customer.name,
-      'عدد المشتريات: ' + purchases.length,
+      'عدد عمليات الشراء: ' + analytics.operationCount,
+      'عدد العطور: ' + purchases.length,
       '',
       ...purchases.flatMap((p,i)=>[
         (i+1) + '. ' + p.perfumeName + ' — ' + p.purchasedAt,
@@ -100,6 +126,11 @@ export class CustomersService {
       '',
       'بانتظار انطباعك عن عطور علوان,ذوقك يهمنا ورأيك يصنع الفرق (أهلا بك)'
     ];
-    return {phone:customer.phone,message:lines.join('\n')};
+    // Explicit public fields only: never serialize the private customer note.
+    return {phone:customer.phone,message:lines.join('\n'),report:{
+      customerName:customer.name,operationCount:analytics.operationCount,perfumeCount:purchases.length,averageRating:analytics.averageRating,
+      purchases:purchases.map(p=>({operationId:p.operationId,perfumeName:p.perfumeName,purchasedAt:p.purchasedAt,rating:p.rating,primaryNote:nameOf(p.primaryNoteId),notes:p.noteIds.map(nameOf)})),
+      favorites:customer.favoriteNoteIds.map(nameOf),mostLiked:analytics.mostLiked,mostPurchased:analytics.mostPurchased
+    }};
   }
 }

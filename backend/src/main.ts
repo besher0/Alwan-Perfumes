@@ -17,7 +17,7 @@ async function bootstrap() {
     origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) => {
       callback(null, !origin || allowed.includes(origin));
     },
-    methods: 'GET,POST,PATCH,OPTIONS',
+    methods: 'GET,POST,PATCH,DELETE,OPTIONS',
     allowedHeaders: 'Content-Type,Authorization',
   });
   app.enableShutdownHooks();

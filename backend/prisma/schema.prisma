@@ -21,6 +21,8 @@ model Customer {
   phone         String                 @unique
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
+  privateNote   String                 @default("")
+  deletedAt     DateTime?
   purchases     Purchase[]
   favoriteNotes CustomerFavoriteNote[]
 
@@ -38,6 +40,7 @@ model FragranceNote {
 
 model Purchase {
   id            String        @id @default(uuid()) @db.Uuid
+  operationId   String        @default(uuid()) @db.Uuid
   customerId    String        @db.Uuid
   customer      Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
   perfumeName   String
@@ -49,6 +52,7 @@ model Purchase {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
+  @@index([operationId])
   @@index([customerId, purchasedAt])
   @@index([purchasedAt])
 }

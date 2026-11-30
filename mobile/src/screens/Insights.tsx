@@ -91,13 +91,14 @@ export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShare
     {!selectedId?<Card><Empty text="ابدأ بالبحث عن اسم العميل أو رقم هاتفه لعرض تحليلاته."/></Card>:!stats?<Card><Empty text="جاري تحميل تحليلات العميل..."/></Card>:<>
       <ErrorText message={error}/>
       <View style={{flexDirection:'row-reverse',gap:12,flexWrap:'wrap'}}>
-        <MiniStat title="عدد المشتريات" value={stats.purchaseCount}/>
+        <MiniStat title="عمليات الشراء" value={stats.operationCount??stats.purchaseCount}/>
+        <MiniStat title="العطور المشتراة" value={stats.purchaseCount}/>
         <MiniStat title="النوتة الأكثر إعجابًا" value={stats.mostLiked[0]?stats.mostLiked[0].name+' ('+stats.mostLiked[0].avgRating.toFixed(1)+' ★)':'—'} image={stats.mostLiked[0]?.noteId}/>
         <MiniStat title="النوتة الأكثر شراءً" value={stats.mostPurchased[0]?stats.mostPurchased[0].name+' ('+stats.mostPurchased[0].count+' ×)':'—'} image={stats.mostPurchased[0]?.noteId}/>
       </View>
       <View style={{flexDirection:wide?'row-reverse':'column',gap:14}}>
         <Card style={{flex:wide?1.2:undefined,minWidth:0}}><SectionHeading title="النوتات الأعلى تقييمًا" icon="☆" description="متوسط النجوم لكل نوتة ظهرت في مشتريات هذا العميل"/><Bars rows={stats.mostLiked} kind="rating"/></Card>
-        <Card style={{flex:wide?1:undefined,minWidth:0}}><SectionHeading title="النوتات الأكثر شراءً" icon="▤" description="عدد عمليات الشراء التي احتوت على كل نوتة"/><Bars rows={stats.mostPurchased} kind="count"/></Card>
+        <Card style={{flex:wide?1:undefined,minWidth:0}}><SectionHeading title="النوتات الأكثر شراءً" icon="▤" description="عدد العطور التي احتوت على كل نوتة"/><Bars rows={stats.mostPurchased} kind="count"/></Card>
       </View>
       <Card style={{gap:13}}>
         <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:10}}>

@@ -15,7 +15,7 @@ export function normalizeNoteIds(ids: string[]): string[] {
   return unique;
 }
 
-export async function ensureNotesExist(prisma: PrismaService, ids: string[]) {
+export async function ensureNotesExist(prisma: Pick<PrismaService,'fragranceNote'>, ids: string[]) {
   if (!ids.length) return;
   const count = await prisma.fragranceNote.count({ where: { id: { in: ids } } });
   if (count !== ids.length) throw new BadRequestException('توجد نوتة عطرية غير معروفة');

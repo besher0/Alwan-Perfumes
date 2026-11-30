@@ -1,4 +1,4 @@
-import { Customer, CustomerAnalytics, DashboardData, NewPurchaseDto, Note, PageResult, Purchase } from './types';
+import { Customer, CustomerAnalytics, DashboardData, NewPurchaseDto, NewPurchaseBatchDto, CustomerShare, Note, PageResult, Purchase } from './types';
 import { noteLabel } from './notes';
 
 // Expo replaces this public environment variable at bundle time.
@@ -87,11 +87,14 @@ export const api={
   dashboard:(token:string)=>request<DashboardData>('/dashboard',token),
   customers:async(token:string,search='',page=1,pageSize=12)=>normalizePage(await request<unknown>('/customers'+queryString(search,page,pageSize),token),page,pageSize,isCustomerItem,c=>customerMatches(c,search)),
   customer:(token:string,id:string)=>request<Customer>('/customers/'+id,token),
-  createCustomer:(token:string,input:{name:string;phone:string;favoriteNoteIds:string[]})=>request<Customer>('/customers',token,'POST',input),
+  createCustomer:(token:string,input:{name:string;phone:string;favoriteNoteIds:string[];privateNote?:string})=>request<Customer>('/customers',token,'POST',input),
+  updateCustomer:(token:string,id:string,input:{name:string;phone:string;privateNote:string})=>request<Customer>('/customers/'+encodeURIComponent(id),token,'PATCH',input),
+  deleteCustomer:(token:string,id:string)=>request<{success:boolean}>('/customers/'+encodeURIComponent(id),token,'DELETE'),
   updateFavorites:(token:string,id:string,noteIds:string[])=>request<Customer>('/customers/'+id+'/favorites',token,'PATCH',{noteIds}),
   purchases:async(token:string,search='',page=1,pageSize=15)=>normalizePage(await request<unknown>('/purchases'+queryString(search,page,pageSize),token),page,pageSize,isPurchaseItem,p=>purchaseMatches(p,search)),
   updatePurchaseRating:(token:string,id:string,rating:number)=>request<Purchase>('/purchases/'+encodeURIComponent(id)+'/rating',token,'PATCH',{rating}),
   createPurchase:(token:string,input:NewPurchaseDto)=>request<Purchase>('/purchases',token,'POST',input),
+  createPurchaseBatch:(token:string,input:NewPurchaseBatchDto)=>request<{customerId:string;operationId:string;items:Purchase[]}>('/purchases/batch',token,'POST',input),
   analytics:(token:string,id:string)=>request<CustomerAnalytics>('/customers/'+id+'/analytics',token),
-  share:(token:string,id:string)=>request<{phone:string;message:string}>('/customers/'+id+'/share-summary',token),
+  share:(token:string,id:string)=>request<CustomerShare>('/customers/'+id+'/share-summary',token),
 };

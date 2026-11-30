@@ -1,20 +1,20 @@
 import React,{useEffect,useState} from 'react';
 import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
 import { api } from '../lib/api';
-import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,NoteGrid,ScreenHeading,SectionHeading } from '../components/UI';
+import { NotePicker } from '../components/NotePicker';
+import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,ScreenHeading,SectionHeading } from '../components/UI';
 import { C,FONT } from '../theme/colors';
-import { FALLBACK_NOTES } from '../lib/notes';
 import { Customer,PageResult } from '../lib/types';
 
 const PAGE_SIZE=12;
 const EMPTY:PageResult<Customer>={items:[],total:0,page:1,pageSize:PAGE_SIZE,totalPages:0};
 
 export function CustomersScreen({token,onAdd,onOpen}:{
-  token:string;onAdd:(name:string,phone:string,favoriteNoteIds:string[])=>Promise<void>;onOpen:(id:string)=>void;
+  token:string;onAdd:(name:string,phone:string,favoriteNoteIds:string[],privateNote:string)=>Promise<void>;onOpen:(id:string)=>void;
 }){
   const [search,setSearch]=useState('');const [page,setPage]=useState(1);
   const [result,setResult]=useState<PageResult<Customer>>(EMPTY);const [loading,setLoading]=useState(true);const [listError,setListError]=useState('');
-  const [adding,setAdding]=useState(false);const [name,setName]=useState('');const [phone,setPhone]=useState('');const [favorites,setFavorites]=useState<string[]>([]);
+  const [adding,setAdding]=useState(false);const [name,setName]=useState('');const [phone,setPhone]=useState('');const [favorites,setFavorites]=useState<string[]>([]);const [privateNote,setPrivateNote]=useState('');
   const [error,setError]=useState('');const [saving,setSaving]=useState(false);const {width}=useWindowDimensions();
   const available=width-(width>=820?282:38);const columns=available>=1050?3:available>=650?2:1;const gap=13;
 
@@ -34,7 +34,7 @@ export function CustomersScreen({token,onAdd,onOpen}:{
     if(name.trim().length<2){setError('اسم العميل مطلوب');return}
     if(phone.replace(/\D/g,'').length<8){setError('رقم الهاتف غير صالح');return}
     setSaving(true);
-    try{await onAdd(name,phone,favorites);setName('');setPhone('');setFavorites([]);setAdding(false)}
+    try{await onAdd(name,phone,favorites,privateNote);setName('');setPhone('');setPrivateNote('');setFavorites([]);setAdding(false)}
     catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ')}
     finally{setSaving(false)}
   };
@@ -50,8 +50,10 @@ export function CustomersScreen({token,onAdd,onOpen}:{
         <Field label="اسم العميل *" value={name} onChangeText={setName} placeholder="الاسم الكامل" style={{flexGrow:1,flexShrink:1}} />
         <Field label="رقم الهاتف مع مفتاح الدولة *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+963 9xx xxx xxx" style={{flexGrow:1,flexShrink:1}}/>
       </View>
+      <AText weight="bold" size={11}>ملاحظة خاصة (لا تُرسل للعميل)</AText>
+      <TextInput multiline maxLength={2000} value={privateNote} onChangeText={setPrivateNote} placeholder="ملاحظة داخلية اختيارية" placeholderTextColor={C.muted} style={{minHeight:82,borderWidth:1,borderColor:C.line,borderRadius:12,padding:12,backgroundColor:C.white,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',textAlignVertical:'top',color:C.ink}}/>
       <SectionHeading title="النوتات المفضلة لدى الزبون" description="اختياري، ويمكن تعديله لاحقًا" icon="♡"/>
-      <NoteGrid notes={FALLBACK_NOTES} selectedIds={favorites} compact onToggle={id=>setFavorites(prev=>prev.includes(id)?prev.filter(v=>v!==id):[...prev,id])}/>
+      <NotePicker label="اختيار النوتات المفضلة" selected={favorites} onChange={setFavorites} disabled={saving}/>
       <ErrorText message={error}/>
       <Button title="حفظ العميل" loading={saving} onPress={submit} style={{alignSelf:'flex-start'}}/>
     </Card>:null}
@@ -69,9 +71,9 @@ export function CustomersScreen({token,onAdd,onOpen}:{
             <View style={{flex:1,gap:4}}><AText weight="bold" size={13}>{c.name}</AText><AText color={C.muted} size={10}>{'+'+c.phone}</AText></View>
           </View>
           <View style={{flexDirection:'row-reverse',borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,paddingVertical:10,gap:8}}>
-            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>عمليات الشراء</AText><AText weight="bold" size={13}>{c.purchaseCount||0}</AText></View>
+            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>عمليات الشراء</AText><AText weight="bold" size={13}>{c.operationCount??c.purchaseCount??0}</AText></View>
             <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>متوسط التقييم</AText><AText weight="bold" size={12}>{c.purchaseCount&&typeof c.averageRating==='number'?c.averageRating.toFixed(1)+' ★':'—'}</AText></View>
-            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>النوتات المفضلة</AText><AText weight="bold" size={12}>{c.favoriteNoteIds.length}</AText></View>
+            <View style={{flex:1,gap:4}}><AText color={C.muted} size={9}>العطور</AText><AText weight="bold" size={12}>{c.purchaseCount||0}</AText></View>
           </View>
           <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{c.favoriteNoteIds.slice(0,3).map(id=><NoteTag key={id} id={id}/>)}</View>
           <AText color={C.gold} weight="bold" size={10}>عرض الملف الشخصي  ←</AText>

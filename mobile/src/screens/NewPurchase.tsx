@@ -1,116 +1,61 @@
-import React,{useEffect,useState} from 'react';
-import {Image,Pressable,ScrollView,View,useWindowDimensions} from 'react-native';
-import { AText,Button,Card,ErrorText,Field,NoteTag,NoteGrid,ScreenHeading,SectionHeading,Stars } from '../components/UI';
-import { api } from '../lib/api';
-import { FALLBACK_NOTES,noteLabel,today } from '../lib/notes';
-import { C } from '../theme/colors';
-import {Customer,NewPurchaseDto} from '../lib/types';
+import React,{useEffect,useRef,useState} from 'react';
+import {Pressable,View,useWindowDimensions} from 'react-native';
+import {AText,Button,Card,ErrorText,Field,ScreenHeading,SectionHeading,Stars} from '../components/UI';
+import {NotePicker} from '../components/NotePicker';
+import {api} from '../lib/api';
+import {today} from '../lib/notes';
+import {C} from '../theme/colors';
+import {Customer,NewPurchaseBatchDto,PurchaseItemInput} from '../lib/types';
 
-type Props={token:string;initialCustomerId:string;onCreateCustomer:()=>void;onSave:(value:NewPurchaseDto)=>Promise<void>;onSaveAndShare:(value:NewPurchaseDto)=>Promise<void>};
+type Props={token:string;initialCustomerId:string;onCreateCustomer:()=>void;onSave:(value:NewPurchaseBatchDto)=>Promise<void>;onSaveAndShare:(value:NewPurchaseBatchDto)=>Promise<void>};
+type Draft=PurchaseItemInput&{key:number};
+const blank=(key:number):Draft=>({key,perfumeName:'',rating:5,noteIds:[],primaryNoteId:''});
+const newOperationId=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.floor(Math.random()*16);return (c==='x'?r:(r&3)|8).toString(16)});
 export function NewPurchaseScreen({token,initialCustomerId,onCreateCustomer,onSave,onSaveAndShare}:Props){
   const {width}=useWindowDimensions();
-  const tablet=width>=820;const available=width-(tablet?282:40);const roomy=available>=860;
-  const formWidth=roomy?available-322:available;
-  const [customerSearch,setCustomerSearch]=useState('');const [customerResults,setCustomerResults]=useState<Customer[]>([]);
-  const [customerLoading,setCustomerLoading]=useState(false);const [customerSearchError,setCustomerSearchError]=useState('');
-  const [selectedCustomer,setSelectedCustomer]=useState<Customer|null>(null);
-  const [perfumeName,setPerfumeName]=useState('');const [date,setDate]=useState(today());const [rating,setRating]=useState(5);
-  const [noteIds,setNoteIds]=useState<string[]>([]);const [primary,setPrimary]=useState('');const [favoriteIds,setFavoriteIds]=useState<string[]>([]);
-  const [error,setError]=useState('');const [saving,setSaving]=useState<'save'|'share'|null>(null);
-
-  useEffect(()=>{
-    if(!initialCustomerId)return;
-    let active=true;
-    api.customer(token,initialCustomerId).then(c=>{if(active)setSelectedCustomer(c)}).catch(e=>{if(active)setCustomerSearchError(e instanceof Error?e.message:'تعذر تحميل العميل المحدد')});
-    return()=>{active=false};
-  },[token,initialCustomerId]);
-
-  useEffect(()=>{
-    let active=true;
-    const timer=setTimeout(()=>{
-      setCustomerLoading(true);setCustomerSearchError('');
-      api.customers(token,customerSearch,1,8).then(data=>{if(active)setCustomerResults(data.items)})
-        .catch(e=>{if(active)setCustomerSearchError(e instanceof Error?e.message:'تعذر البحث عن العملاء')})
-        .finally(()=>{if(active)setCustomerLoading(false)});
-    },250);
-    return()=>{active=false;clearTimeout(timer)};
-  },[token,customerSearch]);
-
-  useEffect(()=>{setFavoriteIds(selectedCustomer?.favoriteNoteIds||[])},[selectedCustomer?.id]);
-  const toggleNote=(id:string)=>{
-    const next=noteIds.includes(id)?noteIds.filter(n=>n!==id):[...noteIds,id];setNoteIds(next);
-    if(!next.includes(primary))setPrimary(next[0]||'');
-    if(next.length===1)setPrimary(next[0]!);
-  };
-  const dto=():NewPurchaseDto=>({customerId:selectedCustomer?.id||'',perfumeName:perfumeName.trim(),purchasedAt:date,rating,primaryNoteId:primary,noteIds,favoriteNoteIds:favoriteIds});
+  const [search,setSearch]=useState('');const [results,setResults]=useState<Customer[]>([]);
+  const [selected,setSelected]=useState<Customer|null>(null);const [searching,setSearching]=useState(false);const [searchError,setSearchError]=useState('');
+  const [date,setDate]=useState(today());const [items,setItems]=useState<Draft[]>([blank(1)]);const nextKey=useRef(2);
+  const [favorites,setFavorites]=useState<string[]>([]);const [favoritesDirty,setFavoritesDirty]=useState(false);
+  const [error,setError]=useState('');const [saving,setSaving]=useState<'save'|'share'|null>(null);const lock=useRef(false);
+  const retry=useRef<{signature:string;id:string}|null>(null);
+  useEffect(()=>{if(!initialCustomerId)return;let active=true;api.customer(token,initialCustomerId).then(c=>{if(active)setSelected(c)}).catch(e=>{if(active)setSearchError(e instanceof Error?e.message:'تعذر تحميل العميل')});return()=>{active=false}},[token,initialCustomerId]);
+  useEffect(()=>{const q=search.trim();if(q.length<2){setResults([]);setSearching(false);setSearchError('');return}let active=true;const timer=setTimeout(()=>{setSearching(true);setSearchError('');api.customers(token,q,1,8).then(r=>{if(active)setResults(r.items)}).catch(e=>{if(active)setSearchError(e instanceof Error?e.message:'تعذر البحث')}).finally(()=>{if(active)setSearching(false)})},250);return()=>{active=false;clearTimeout(timer)}},[token,search]);
+  useEffect(()=>{setFavorites(selected?.favoriteNoteIds||[]);setFavoritesDirty(false)},[selected?.id]);
+  const patch=(key:number,value:Partial<PurchaseItemInput>)=>setItems(prev=>prev.map(p=>p.key===key?{...p,...value}:p));
   const submit=async(share:boolean)=>{
-    setError('');
-    if(!selectedCustomer){setError('اختر العميل أولًا');return;}
-    if(perfumeName.trim().length<2){setError('يرجى إدخال اسم العطر');return;}
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){setError('صيغة التاريخ: YYYY-MM-DD');return;}
-    if(!noteIds.length||!primary){setError('اختر نوتة واحدة على الأقل وحدد النوتة الرئيسية');return;}
-    setSaving(share?'share':'save');
-    try{await(share?onSaveAndShare(dto()):onSave(dto()))}
-    catch(e){setError(e instanceof Error?e.message:'تعذر حفظ عملية الشراء')}
-    finally{setSaving(null)}
+    if(lock.current)return;setError('');
+    if(!selected){setError('اختر العميل أولًا');return}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){setError('صيغة التاريخ: YYYY-MM-DD');return}
+    const payload={customerId:selected.id,purchasedAt:date,items:items.map(({key,...item})=>({...item,perfumeName:item.perfumeName.trim()})),...(favoritesDirty?{favoriteNoteIds:favorites}:{})};
+    for(let i=0;i<payload.items.length;i++){const item=payload.items[i]!;if(item.perfumeName.length<2){setError('أدخل اسم العطر رقم '+(i+1));return}if(!item.noteIds.includes(item.primaryNoteId)){setError('حدد نوتات العطر رقم '+(i+1)+' والنوتة الرئيسية');return}}
+    const signature=JSON.stringify(payload);if(retry.current?.signature!==signature)retry.current={signature,id:newOperationId()};
+    const dto:NewPurchaseBatchDto={...payload,operationId:retry.current!.id};
+    lock.current=true;setSaving(share?'share':'save');
+    try{await (share?onSaveAndShare(dto):onSave(dto))}catch(e){setError(e instanceof Error?e.message:'تعذر حفظ العملية')}finally{lock.current=false;setSaving(null)}
   };
-  const summary=<Card padded={false} style={{gap:0}}>
-    <Image source={require('../assets/floral/perfume-hero.jpg')} resizeMode="cover" style={{width:'100%',height:roomy?200:160}}/>
-    <View style={{padding:16,gap:12}}>
-      <SectionHeading title="ملخص عملية الشراء" icon="▤" description="معاينة تفاصيل العملية قبل الحفظ"/>
-      {([['العميل',selectedCustomer?.name||'—'],['رقم الهاتف',selectedCustomer?'+'+selectedCustomer.phone:'—'],['العطر',perfumeName||'—'],['تاريخ الشراء',date],['النوتة الرئيسية',primary?noteLabel(primary):'—']] as const).map(([label,val])=><View key={label} style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',borderBottomWidth:1,borderBottomColor:C.line,paddingBottom:9,gap:10}}><AText color={C.muted} size={10}>{label}</AText><AText weight="bold" size={11} style={{flexShrink:1}}>{val}</AText></View>)}
-      <View style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:10,alignItems:'center'}}><AText size={10} color={C.muted}>تقييم العميل</AText><Stars rating={rating} size={17}/></View>
-      <AText weight="bold" size={11}>نوتات العطر</AText>
-      <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{noteIds.length?noteIds.map(id=><NoteTag key={id} id={id}/>):<AText color={C.muted} size={10}>لم يتم الاختيار</AText>}</View>
-      <AText weight="bold" size={11}>النوتات المفضلة للزبون</AText>
-      <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{favoriteIds.length?favoriteIds.map(id=><NoteTag key={id} id={id}/>):<AText color={C.muted} size={10}>لم تُحدد</AText>}</View>
-    </View>
-  </Card>;
-  return <View style={{gap:17}}>
-    <ScreenHeading eyebrow="PURCHASE / NEW" title="شراء جديد" description="تسجيل عملية شراء جديدة وإضافة تفاصيل العطر والذوق العطري للعميل." icon="▤"/>
-    <View style={{flexDirection:roomy?'row-reverse':'column',gap:15,alignItems:'flex-start'}}>
-      <View style={{flex:roomy?1:undefined,width:roomy?undefined:'100%',gap:14,minWidth:0}}>
-        <Card style={{gap:14}}>
-          <SectionHeading title="بيانات عملية الشراء" description="ابحث عن العميل بالاسم أو رقم الهاتف ثم اختره" icon="▤"/>
-          <Field label="بحث عن العميل *" value={customerSearch} onChangeText={setCustomerSearch} placeholder="اسم العميل أو رقم الهاتف"/>
-          {customerLoading?<AText color={C.muted} size={10}>جاري البحث عن العملاء...</AText>:null}
-          <ErrorText message={customerSearchError}/>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,flexDirection:'row-reverse'}}>
-            {customerResults.filter(c=>c.id!==selectedCustomer?.id).map(c=><Pressable key={c.id} onPress={()=>{setSelectedCustomer(c);setCustomerSearch(c.name)}} style={{borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:'#FFFDFC',paddingVertical:9,paddingHorizontal:14}}><AText size={11} weight="bold">{c.name}</AText><AText size={9} color={C.muted}>{'+'+c.phone}</AText></Pressable>)}
-          </ScrollView>
-          {selectedCustomer?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,padding:11,backgroundColor:'#F4EAE1',borderRadius:11}}>
-            <View style={{flex:1,gap:3}}><AText size={9} color={C.muted}>العميل المختار</AText><AText size={12} weight="bold">{selectedCustomer.name}</AText><AText size={10} color={C.muted}>{'+'+selectedCustomer.phone}</AText></View>
-            <Button title="تغيير" variant="light" onPress={()=>{setSelectedCustomer(null);setCustomerSearch('')}}/>
-          </View>:null}
-          <View style={{flexDirection:formWidth>=490?'row-reverse':'column',gap:12}}>
-            <Field label="رقم الهاتف" value={selectedCustomer?'+'+selectedCustomer.phone:'—'} editable={false} style={{flexGrow:1}}/>
-            <Field label="اسم العطر *" value={perfumeName} onChangeText={setPerfumeName} placeholder="مثال: عود ملكي" style={{flexGrow:1}}/>
-          </View>
-          <View style={{flexDirection:formWidth>=490?'row-reverse':'column',gap:12}}>
-            <Field label="تاريخ الشراء *" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" style={{flexGrow:1}}/>
-            <View style={{flexGrow:1,flexShrink:1,gap:8}}><AText weight="bold" size={11}>النوتة الرئيسية *</AText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:7,alignItems:'center',flexDirection:'row-reverse'}}>
-                {noteIds.length?noteIds.map(id=><Pressable key={id} onPress={()=>setPrimary(id)} style={{borderWidth:1,borderColor:primary===id?C.gold:C.line,borderRadius:10,paddingVertical:8,paddingHorizontal:10,backgroundColor:primary===id?C.goldLight:C.white}}><AText size={10} weight="bold">{primary===id?'◉ ':'○ '}{noteLabel(id)}</AText></Pressable>):<AText color={C.muted} size={10}>اختر نوتات العطر أولًا</AText>}
-              </ScrollView>
-            </View>
-          </View>
-          <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}><AText weight="bold" size={11}>تقييم العميل *</AText><Stars rating={rating} onChange={setRating} size={25}/></View>
-        </Card>
-        <Card>
-          <SectionHeading title="نوتات العطر" description="اختر النوتات العطرية الموجودة في هذا العطر. يمكنك اختيار أكثر من نوتة." icon="✿"/>
-          <NoteGrid notes={FALLBACK_NOTES} selectedIds={noteIds} onToggle={toggleNote}/>
-        </Card>
-        <Card>
-          <SectionHeading title="النوتات المفضلة للعميل" description="النوتات التي يحبها الزبون عادةً، مستقلة عن تركيب العطر الحالي." icon="♡"/>
-          <NoteGrid notes={FALLBACK_NOTES} selectedIds={favoriteIds} compact onToggle={id=>setFavoriteIds(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id])}/>
-        </Card>
-        <ErrorText message={error}/>
-        <View style={{flexDirection:'row-reverse',gap:10,flexWrap:'wrap'}}>
-          <Button title="حفظ العملية" loading={saving==='save'} disabled={saving!==null} onPress={()=>submit(false)} style={{minWidth:145}}/>
-          <Button title="حفظ وإرسال نص" variant="outline" loading={saving==='share'} disabled={saving!==null} onPress={()=>submit(true)} style={{minWidth:145}}/>
-        </View>
-      </View>
-      <View style={{width:roomy?300:'100%'}}>{summary}</View>
-    </View>
-  </View>;
+  return <View style={{gap:14}}>
+    <ScreenHeading eyebrow="PURCHASE / NEW" title="شراء جديد" description="سجل عدة عطور للعميل ضمن عملية واحدة." icon="▤"/>
+    <Card style={{gap:10}}>
+      <SectionHeading title="بيانات العملية" icon="♙"/>
+      {selected?<View style={{flexDirection:'row-reverse',alignItems:'center',gap:8,backgroundColor:C.goldLight,padding:10,borderRadius:10}}><View style={{flex:1}}><AText weight="bold" size={13}>{selected.name}</AText><AText size={10} color={C.muted}>+{selected.phone}</AText></View><Button title="تغيير" variant="outline" disabled={saving!==null} onPress={()=>{setSelected(null);setSearch('')}}/></View>:<>
+        <Field label="بحث عن العميل *" value={search} onChangeText={setSearch} placeholder="اسم العميل أو رقم الهاتف" editable={saving===null}/>
+        {searching?<AText size={10} color={C.muted}>جاري البحث...</AText>:null}<ErrorText message={searchError}/>
+        {results.map(c=><Pressable key={c.id} onPress={()=>{setSelected(c);setSearch('')}} style={{padding:9,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.white}}><AText weight="bold" size={12}>{c.name}</AText><AText size={10} color={C.muted}>+{c.phone}</AText></Pressable>)}
+        <Button title="تسجيل عميل جديد" variant="outline" onPress={onCreateCustomer}/>
+      </>}
+      <Field label="تاريخ الشراء *" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" editable={saving===null}/>
+    </Card>
+    {items.map((item,index)=><Card key={item.key} style={{gap:10}}>
+      <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center'}}><AText weight="extra" size={14}>العطر {index+1}</AText>{items.length>1?<Button title="إزالة" variant="outline" disabled={saving!==null} onPress={()=>setItems(prev=>prev.filter(p=>p.key!==item.key))} style={{minHeight:34,paddingHorizontal:12,paddingVertical:4}}/>:null}</View>
+      <Field label="اسم العطر *" value={item.perfumeName} onChangeText={v=>patch(item.key,{perfumeName:v})} placeholder="مثال: عود ملكي" editable={saving===null}/>
+      <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:7}}><AText weight="bold" size={11}>تقييم العميل *</AText><Stars rating={item.rating} onChange={saving===null?v=>patch(item.key,{rating:v}):undefined} size={24}/></View>
+      <NotePicker label="نوتات العطر *" selected={item.noteIds} primary={item.primaryNoteId} requirePrimary onChange={(ids,primary)=>patch(item.key,{noteIds:ids,primaryNoteId:primary||''})} disabled={saving!==null}/>
+    </Card>)}
+    <Button title="＋ إضافة عطر آخر" variant="outline" disabled={saving!==null||items.length>=30} onPress={()=>{const key=nextKey.current++;setItems(prev=>[...prev,blank(key)])}}/>
+    <Card style={{gap:8}}><NotePicker label="النوتات المفضلة للعميل (اختياري)" selected={favorites} onChange={ids=>{setFavorites(ids);setFavoritesDirty(true)}} disabled={saving!==null||!selected}/></Card>
+    <Card style={{gap:10}}><AText weight="bold" size={13}>ملخص العملية</AText><AText color={C.muted} size={11}>{items.length} عطر · عملية شراء واحدة</AText><ErrorText message={error}/>
+      <View style={{flexDirection:width>=430?'row-reverse':'column',gap:8}}><Button title="حفظ العملية" loading={saving==='save'} disabled={saving!==null} onPress={()=>void submit(false)} style={{flex:1}}/><Button title="حفظ وإرسال نص" variant="outline" loading={saving==='share'} disabled={saving!==null} onPress={()=>void submit(true)} style={{flex:1}}/></View>
+    </Card>
+  </View>
 }

@@ -2,6 +2,7 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import { ActivityIndicator,Alert,Linking,View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Print from 'expo-print';
+import { buildSummaryPdfHtml } from './src/lib/pdfReport';
 import { sharePdfToWhatsApp,normalizeWhatsAppPhone } from './src/lib/whatsapp';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
@@ -16,10 +17,9 @@ import { ProfileScreen } from './src/screens/Profile';
 import { InsightsScreen } from './src/screens/Insights';
 import { LoginScreen } from './src/screens/Login';
 import { api,ApiError } from './src/lib/api';
-import { Customer,DashboardData,NewPurchaseDto,Page } from './src/lib/types';
+import { Customer,DashboardData,NewPurchaseBatchDto,Page } from './src/lib/types';
 import { C } from './src/theme/colors';
 
-const escapeHtml=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
 function Workspace(){
  const {token,ready,logout}=useAuth();const [page,setPage]=useState<Page>('dashboard');
@@ -43,12 +43,12 @@ function Workspace(){
  if(!token)return <LoginScreen/>;
  const openCustomer=(id:string)=>{setCurrentId(id);setPage('profile')};
  const openInsights=(id:string)=>{setCurrentId(id);setPage('insights')};
- const addCustomer=async(name:string,phone:string,favorites:string[])=>{
-   const newC=await api.createCustomer(token,{name,phone,favoriteNoteIds:favorites});
+ const addCustomer=async(name:string,phone:string,favorites:string[],privateNote:string)=>{
+   const newC=await api.createCustomer(token,{name,phone,favoriteNoteIds:favorites,privateNote});
    await refresh();setCurrentId(newC.id);setPage('profile');
  };
- const savePurchase=async(dto:NewPurchaseDto)=>{
-  const p=await api.createPurchase(token,dto);await refresh();openCustomer(p.customerId);
+ const savePurchase=async(dto:NewPurchaseBatchDto)=>{
+  const p=await api.createPurchaseBatch(token,dto);await refresh();openCustomer(p.customerId);
  };
  const withShare=async(kind:'pdf'|'text',action:()=>Promise<void>)=>{
   if(shareLock.current)return;
@@ -63,17 +63,12 @@ function Workspace(){
  const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
   const share=await api.share(token,customerId);
   const phone=normalizeWhatsAppPhone(share.phone);
-  const lines=escapeHtml(share.message).replace(/\r?\n/g,'<br/>');
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/><style>'+
-    '@page{size:A4;margin:22mm}body{font-family:Arial,sans-serif;direction:rtl;text-align:right;color:#392a25;line-height:2;background:#fff}'+
-    '.brand{font-size:25px;font-weight:bold;color:#8b674b;border-bottom:2px solid #d8c0a5;padding-bottom:12px;margin-bottom:20px}'+
-    '.content{font-size:14px;white-space:normal;line-height:2.1}'+
-    '</style></head><body><div class="brand">علوان للعطور</div><div class="content">'+lines+'</div></body></html>';
+  const html=buildSummaryPdfHtml(share);
   const file=await Print.printToFileAsync({html});
   await sharePdfToWhatsApp(file.uri,phone);
  });
- const savePurchaseAndShare=async(dto:NewPurchaseDto)=>{
-  const p=await api.createPurchase(token,dto);await refresh();openCustomer(p.customerId);
+ const savePurchaseAndShare=async(dto:NewPurchaseBatchDto)=>{
+  const p=await api.createPurchaseBatch(token,dto);await refresh();openCustomer(p.customerId);
   try{await shareText(p.customerId)}catch(e){Alert.alert('تم حفظ العملية','انحفظت عملية الشراء، لكن تعذر فتح المشاركة: '+(e instanceof Error?e.message:''))}
  };
  return <Layout page={page} onChange={setPage} onLogout={()=>{void logout()}} refreshing={loading} onRefresh={refresh}>
@@ -84,7 +79,7 @@ function Workspace(){
   {page==='customers'?<CustomersScreen token={token} onAdd={addCustomer} onOpen={openCustomer}/>:null}
   {page==='purchases'?<PurchasesScreen onRatingChanged={refresh} token={token} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer}/>:null}
   {page==='newPurchase'?<NewPurchaseScreen token={token} initialCustomerId={currentId} onCreateCustomer={()=>setPage('customers')} onSave={savePurchase} onSaveAndShare={savePurchaseAndShare}/>:null}
-  {page==='profile'&&currentId?<ProfileScreen sharing={sharing} onRatingChanged={refresh} token={token} id={currentId} onBack={()=>setPage('customers')} onNewPurchase={()=>setPage('newPurchase')} onInsights={()=>openInsights(currentId)} onShareText={()=>shareText(currentId)} onSharePdf={()=>sharePdf(currentId)}/>:null}
+  {page==='profile'&&currentId?<ProfileScreen onDeleted={()=>{setCurrentId('');setPage('customers');void refresh()}} sharing={sharing} onRatingChanged={refresh} token={token} id={currentId} onBack={()=>setPage('customers')} onNewPurchase={()=>setPage('newPurchase')} onInsights={()=>openInsights(currentId)} onShareText={()=>shareText(currentId)} onSharePdf={()=>sharePdf(currentId)}/>:null}
   {page==='insights'?<InsightsScreen sharing={sharing} token={token} initialCustomerId={currentId} onSelectCustomer={setCurrentId} onShareText={shareText} onSharePdf={sharePdf}/>:null}
  </Layout>;
 }

@@ -33,14 +33,15 @@ export function DashboardScreen({data,customers,onAdd,onCustomer,onPurchases,onI
     </View>
     <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:12}}>
       <Metric title="إجمالي العملاء" value={data?.customersCount??'—'} description="ملفات عملاء في المتجر" icon="♙"/>
-      <Metric title="إجمالي المشتريات" value={data?.purchasesCount??'—'} description="عملية شراء مسجلة" icon="▤"/>
+      <Metric title="عمليات الشراء" value={data?.operationCount??data?.purchasesCount??'—'} description="عملية شراء مسجلة" icon="▤"/>
+      <Metric title="العطور المشتراة" value={data?.purchasesCount??'—'} description="عدد العطور في العمليات" icon="✿"/>
       <Metric title="متوسط تقييم العطور" value={data?.purchasesCount?`${data.averageRating.toFixed(1)} ★`:'—'} description="من أصل خمس نجوم" icon="☆"/>
       <Metric title="عملاء لديهم تفضيلات" value={data?.customersWithFavoritesCount??0} description="ملفات بذوق عطري محدد" icon="♡"/>
     </View>
     <View style={{flexDirection:wide?'row-reverse':'column',gap:15,alignItems:'stretch'}}>
       <Card style={{flex:wide?1.15:undefined,minWidth:0}}>
         <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:12}}>
-          <AText weight="bold" size={15}>أحدث عمليات الشراء</AText>
+          <AText weight="bold" size={15}>أحدث العطور المشتراة</AText>
           <Pressable onPress={onPurchases}><AText color={C.gold} size={11} weight="bold">عرض الكل</AText></Pressable>
         </View>
         {!recent.length?<Empty text="لا توجد عمليات شراء بعد."/>:<View style={{gap:0}}>
@@ -69,7 +70,7 @@ export function DashboardScreen({data,customers,onAdd,onCustomer,onPurchases,onI
         {!spotlight?<Empty text="لا يوجد عملاء بعد."/>:<View style={{backgroundColor:'#F3EAE2',padding:19,borderRadius:15,gap:11}}>
           <View style={{flexDirection:'row-reverse',alignItems:'center',gap:11}}>
             <View style={{width:50,height:50,borderRadius:15,backgroundColor:'#DED0C5',alignItems:'center',justifyContent:'center'}}><AText size={20} weight="bold" color="#754D35">{spotlight.name[0]}</AText></View>
-            <View style={{flex:1,gap:3}}><AText size={16} weight="bold">{spotlight.name}</AText><AText size={10} color={C.muted}>{spotlight.purchaseCount||0} عمليات شراء · متوسط التقييم {spotlight.purchaseCount?(spotlight.averageRating||0).toFixed(1):'—'}</AText></View>
+            <View style={{flex:1,gap:3}}><AText size={16} weight="bold">{spotlight.name}</AText><AText size={10} color={C.muted}>{spotlight.operationCount??spotlight.purchaseCount??0} عمليات شراء · متوسط التقييم {spotlight.purchaseCount?(spotlight.averageRating||0).toFixed(1):'—'}</AText></View>
           </View>
           <AText size={10} color={C.muted}>النوتات المفضلة التي حددها الزبون:</AText>
           <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{spotlight.favoriteNoteIds.length?spotlight.favoriteNoteIds.map(id=><NoteTag key={id} id={id}/>):<AText color={C.muted} size={10}>لم يحدد نوتات مفضلة</AText>}</View>

@@ -1,5 +1,6 @@
 export function purchaseOutput(p: {
   id: string;
+  operationId: string;
   customerId: string;
   perfumeName: string;
   purchasedAt: Date;
@@ -10,7 +11,7 @@ export function purchaseOutput(p: {
   customer?: { id: string; name: string; phone: string };
 }) {
   return {
-    id: p.id, customerId: p.customerId, perfumeName: p.perfumeName,
+    id: p.id, operationId:p.operationId, customerId: p.customerId, perfumeName: p.perfumeName,
     purchasedAt: p.purchasedAt.toISOString().slice(0, 10), rating: p.rating,
     primaryNoteId: p.primaryNoteId, noteIds: p.notes.map(n => n.noteId),
     createdAt: p.createdAt.toISOString(),
