@@ -32,8 +32,8 @@ function MiniStat({title,value,image}:{title:string;value:string|number;image?:s
   </Card>;
 }
 
-export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShareText,onSharePdf}:{
- token:string;initialCustomerId:string;onSelectCustomer:(id:string)=>void;
+export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShareText,onSharePdf,sharing}:{
+ sharing:'pdf'|'text'|null;token:string;initialCustomerId:string;onSelectCustomer:(id:string)=>void;
  onShareText:(id:string)=>Promise<void>;onSharePdf:(id:string)=>Promise<void>;
 }){
   const [stats,setStats]=useState<CustomerAnalytics|null>(null);const [customer,setCustomer]=useState<Customer|null>(null);
@@ -103,8 +103,8 @@ export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShare
         <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:10}}>
           <View style={{flex:1,minWidth:185}}><SectionHeading title="النوتات التي اختارها العميل كمفضّلة" icon="♡" description="تفضيلات صريحة، مستقلة عن التقييمات وتكرار الشراء"/></View>
           <View style={{flexDirection:'row-reverse',gap:8,flexWrap:'wrap'}}>
-            <Button title="إرسال PDF" variant="light" onPress={()=>{void onSharePdf(selectedId).catch(e=>setError(e instanceof Error?e.message:'تعذر إنشاء ملف PDF'))}}/>
-            <Button title="إرسال نص" variant="outline" onPress={()=>{void onShareText(selectedId).catch(e=>setError(e instanceof Error?e.message:'تعذر إرسال النص'))}}/>
+            <Button title="إرسال PDF" loading={sharing==='pdf'} disabled={sharing!==null} variant="light" onPress={()=>{setError('');void onSharePdf(selectedId).catch(e=>setError(e instanceof Error?e.message:'تعذر إنشاء ملف PDF'))}}/>
+            <Button title="إرسال نص" loading={sharing==='text'} disabled={sharing!==null} variant="outline" onPress={()=>{setError('');void onShareText(selectedId).catch(e=>setError(e instanceof Error?e.message:'تعذر إرسال النص'))}}/>
           </View>
         </View>
         <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:7}}>{stats.favoriteNoteIds.length?stats.favoriteNoteIds.map(noteId=><NoteTag key={noteId} id={noteId}/>):<AText color={C.muted} size={11}>لا توجد تفضيلات مسجلة.</AText>}</View>

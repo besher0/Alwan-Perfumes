@@ -18,8 +18,8 @@ function TasteBars({rows}:{rows:NoteStat[]}){
   </View>;
 }
 
-export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack,onNewPurchase,onRatingChanged}:{
- token:string;id:string;onInsights:()=>void;onShareText:()=>Promise<void>;onSharePdf:()=>Promise<void>;onBack:()=>void;onNewPurchase:()=>void;onRatingChanged:()=>Promise<void>;
+export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack,onNewPurchase,onRatingChanged,sharing}:{
+ sharing:'pdf'|'text'|null;token:string;id:string;onInsights:()=>void;onShareText:()=>Promise<void>;onSharePdf:()=>Promise<void>;onBack:()=>void;onNewPurchase:()=>void;onRatingChanged:()=>Promise<void>;
 }){
   const [customer,setCustomer]=useState<Customer|null>(null);const [stats,setStats]=useState<CustomerAnalytics|null>(null);
   const [error,setError]=useState('');const [editing,setEditing]=useState(false);const [editNotes,setEditNotes]=useState<string[]>([]);
@@ -52,8 +52,8 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
       </View>
       <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:10}}>
         <Button title="تحليلات ذوق هذا العميل" variant="light" onPress={onInsights}/>
-        <Button title="إرسال PDF" variant="light" onPress={()=>{void onSharePdf().catch(e=>setError(e instanceof Error?e.message:'تعذر إنشاء ملف PDF'))}}/>
-        <Button title="إرسال نص" variant="outline" onPress={()=>{void onShareText().catch(e=>setError(e instanceof Error?e.message:'تعذر إرسال النص'))}}/>
+        <Button title="إرسال PDF" loading={sharing==='pdf'} disabled={sharing!==null} variant="light" onPress={()=>{setError('');void onSharePdf().catch(e=>setError(e instanceof Error?e.message:'تعذر إنشاء ملف PDF'))}}/>
+        <Button title="إرسال نص" loading={sharing==='text'} disabled={sharing!==null} variant="outline" onPress={()=>{setError('');void onShareText().catch(e=>setError(e instanceof Error?e.message:'تعذر إرسال النص'))}}/>
         <Button title={editing?'إغلاق تعديل النوتات':'تعديل النوتات المفضلة'} variant="light" onPress={()=>{setEditing(!editing);setEditNotes(customer.favoriteNoteIds)}}/>
         <Button title="العودة للعملاء" variant="outline" onPress={onBack}/>
       </View>

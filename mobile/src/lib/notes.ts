@@ -49,4 +49,8 @@ export const FALLBACK_NOTES=[
 ];
 export const noteLabel=(id:string)=>FALLBACK_NOTES.find(n=>n.id===id)?.nameAr||id;
 export function today(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
-export function arDate(date:string){return new Date(`${date}T12:00:00Z`).toLocaleDateString('ar-SY',{day:'numeric',month:'long',year:'numeric'});}
+export function arDate(date:string){
+  if(!date)return '—';
+  const parsed=new Date(/^\d{4}-\d{2}-\d{2}$/.test(date)?`${date}T12:00:00Z`:date);
+  return Number.isNaN(parsed.getTime())?'—':parsed.toLocaleDateString('ar-SY',{day:'numeric',month:'long',year:'numeric'});
+}

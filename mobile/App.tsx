@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import { ActivityIndicator,Alert,Linking,View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Print from 'expo-print';
@@ -26,6 +26,7 @@ function Workspace(){
  const [currentId,setCurrentId]=useState('');const [customers,setCustomers]=useState<Customer[]>([]);
  const [dashboard,setDashboard]=useState<DashboardData|null>(null);
  const [error,setError]=useState('');const [loading,setLoading]=useState(false);
+ const shareLock=useRef(false);const [sharing,setSharing]=useState<'pdf'|'text'|null>(null);
  const refresh=useCallback(async()=>{
    if(!token)return;
    setLoading(true);setError('');
@@ -49,12 +50,19 @@ function Workspace(){
  const savePurchase=async(dto:NewPurchaseDto)=>{
   const p=await api.createPurchase(token,dto);await refresh();openCustomer(p.customerId);
  };
- const shareText=async(customerId:string)=>{
+ const withShare=async(kind:'pdf'|'text',action:()=>Promise<void>)=>{
+  if(shareLock.current)return;
+  shareLock.current=true;setSharing(kind);
+  try{await action()}finally{shareLock.current=false;setSharing(null)}
+ };
+ const shareText=(customerId:string)=>withShare('text',async()=>{
   const share=await api.share(token,customerId);
   const url='https://wa.me/'+share.phone+'?text='+encodeURIComponent(share.message);
   await Linking.openURL(url);
- };
- const sharePdf=async(customerId:string)=>{
+ });
+ const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
+  const available=await Sharing.isAvailableAsync();
+  if(!available)throw new Error('مشاركة ملفات PDF غير متاحة على هذا الجهاز');
   const share=await api.share(token,customerId);
   const lines=escapeHtml(share.message).replace(/\r?\n/g,'<br/>');
   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/><style>'+
@@ -63,10 +71,16 @@ function Workspace(){
     '.content{font-size:14px;white-space:normal;line-height:2.1}'+
     '</style></head><body><div class="brand">علوان للعطور</div><div class="content">'+lines+'</div></body></html>';
   const file=await Print.printToFileAsync({html});
-  const available=await Sharing.isAvailableAsync();
-  if(!available)throw new Error('مشاركة ملفات PDF غير متاحة على هذا الجهاز');
-  await Sharing.shareAsync(file.uri,{mimeType:'application/pdf',dialogTitle:'إرسال ملخص مشتريات العميل',UTI:'com.adobe.pdf'});
- };
+  try{
+    await Sharing.shareAsync(file.uri,{mimeType:'application/pdf',dialogTitle:'إرسال ملخص مشتريات العميل',UTI:'com.adobe.pdf'});
+  }catch(e){
+    const message=e instanceof Error?e.message:String(e);
+    if(message.includes('Another share request is being processed')){
+      throw new Error('هناك نافذة مشاركة سابقة لم تُغلق بعد. أغلقها ثم حاول مجدداً. إذا استمرت المشكلة، أغلق التطبيق بالكامل وافتحه من جديد.');
+    }
+    throw new Error('تعذر مشاركة ملف PDF: '+message);
+  }
+ });
  const savePurchaseAndShare=async(dto:NewPurchaseDto)=>{
   const p=await api.createPurchase(token,dto);await refresh();openCustomer(p.customerId);
   try{await shareText(p.customerId)}catch(e){Alert.alert('تم حفظ العملية','انحفظت عملية الشراء، لكن تعذر فتح المشاركة: '+(e instanceof Error?e.message:''))}
@@ -79,8 +93,8 @@ function Workspace(){
   {page==='customers'?<CustomersScreen token={token} onAdd={addCustomer} onOpen={openCustomer}/>:null}
   {page==='purchases'?<PurchasesScreen onRatingChanged={refresh} token={token} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer}/>:null}
   {page==='newPurchase'?<NewPurchaseScreen token={token} initialCustomerId={currentId} onCreateCustomer={()=>setPage('customers')} onSave={savePurchase} onSaveAndShare={savePurchaseAndShare}/>:null}
-  {page==='profile'&&currentId?<ProfileScreen onRatingChanged={refresh} token={token} id={currentId} onBack={()=>setPage('customers')} onNewPurchase={()=>setPage('newPurchase')} onInsights={()=>openInsights(currentId)} onShareText={()=>shareText(currentId)} onSharePdf={()=>sharePdf(currentId)}/>:null}
-  {page==='insights'?<InsightsScreen token={token} initialCustomerId={currentId} onSelectCustomer={setCurrentId} onShareText={shareText} onSharePdf={sharePdf}/>:null}
+  {page==='profile'&&currentId?<ProfileScreen sharing={sharing} onRatingChanged={refresh} token={token} id={currentId} onBack={()=>setPage('customers')} onNewPurchase={()=>setPage('newPurchase')} onInsights={()=>openInsights(currentId)} onShareText={()=>shareText(currentId)} onSharePdf={()=>sharePdf(currentId)}/>:null}
+  {page==='insights'?<InsightsScreen sharing={sharing} token={token} initialCustomerId={currentId} onSelectCustomer={setCurrentId} onShareText={shareText} onSharePdf={sharePdf}/>:null}
  </Layout>;
 }
 
