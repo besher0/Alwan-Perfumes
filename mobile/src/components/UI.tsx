@@ -60,7 +60,9 @@ export function ScreenHeading({eyebrow,title,description,icon='✧'}:{eyebrow:st
 }
 
 export function NoteArtwork({id,size=64}:{id:string;size?:number}){
-  return <Image source={NOTE_IMAGES[id]||NOTE_IMAGES.rose} resizeMode="contain" style={{width:size,height:size}} accessible={false}/>;
+  const source=NOTE_IMAGES[id];
+  if(!source)return <View accessible={false} style={{width:size,height:size,borderRadius:size/2,backgroundColor:'#F3E9DF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:size*0.42,color:C.gold}}>✧</Text></View>;
+  return <Image source={source} resizeMode="contain" style={{width:size,height:size}} accessible={false}/>;
 }
 
 export function Stars({rating,onChange,size=24}:{rating:number;onChange?:(v:number)=>void;size?:number}) {
@@ -126,7 +128,7 @@ export function NoteTile({id,selected=false,onPress,width=112,disabled=false,com
     <NoteArtwork id={id} size={imageHeight}/>
     <AText
       weight="bold" size={fontSize}
-      numberOfLines={1}
+      numberOfLines={2}
       style={{textAlign:'center',lineHeight:fontSize*1.65,width:'100%'}}
     >{noteLabel(id)}</AText>
     {selected?<View style={{
