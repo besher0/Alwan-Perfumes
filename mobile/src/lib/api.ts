@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Customer, CustomerAnalytics, DashboardData, NewPurchaseDto, NewPurchaseBatchDto, CustomerShare, Note, PageResult, Purchase } from './types';
 import { noteLabel } from './notes';
 
@@ -5,7 +6,7 @@ import { noteLabel } from './notes';
 // Keep its type local to the mobile module (no Node.js runtime dependency).
 declare const process: { readonly env: { readonly EXPO_PUBLIC_API_URL?: string } };
 
-export const API_BASE=(process.env.EXPO_PUBLIC_API_URL || 'https://alwan-perfumes-api.onrender.com/api').replace(/\/$/,'');
+export const API_BASE=(process.env.EXPO_PUBLIC_API_URL || (Platform.OS==='web'?'/api':'https://alwan-perfumes-api.onrender.com/api')).replace(/\/$/,'');
 export class ApiError extends Error { constructor(public status:number,message:string){super(message);this.name='ApiError';} }
 
 async function request<T>(path:string, token:string|undefined, method='GET', body?:unknown):Promise<T>{

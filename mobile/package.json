@@ -8,7 +8,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "web:setup": "expo install react-dom react-native-web @expo/metro-runtime",
+    "build:web": "expo export --platform web"
   },
   "dependencies": {
     "@expo-google-fonts/almarai": "0.4.1",

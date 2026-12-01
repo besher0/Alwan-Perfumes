@@ -1,7 +1,9 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import { ActivityIndicator,Alert,Linking,View } from 'react-native';
+import { ActivityIndicator,Alert,Linking,Platform,View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Print from 'expo-print';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { WebShareDialog,WebShareData } from './src/components/WebShareDialog';
 import { buildSummaryPdfHtml } from './src/lib/pdfReport';
 import { sharePdfToWhatsApp,normalizeWhatsAppPhone } from './src/lib/whatsapp';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
@@ -26,6 +28,7 @@ function Workspace(){
  const [currentId,setCurrentId]=useState('');const [customers,setCustomers]=useState<Customer[]>([]);
  const [dashboard,setDashboard]=useState<DashboardData|null>(null);
  const [error,setError]=useState('');const [loading,setLoading]=useState(false);
+ const [webShare,setWebShare]=useState<WebShareData|null>(null);
  const shareLock=useRef(false);const [sharing,setSharing]=useState<'pdf'|'text'|null>(null);
  const refresh=useCallback(async()=>{
    if(!token)return;
@@ -39,6 +42,7 @@ function Workspace(){
    }finally{setLoading(false)}
  },[token,logout]);
  useEffect(()=>{void refresh()},[refresh]);
+ useEffect(()=>{if(!token)setWebShare(null)},[token]);
  if(!ready)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:C.background}}><ActivityIndicator color={C.gold}/></View>;
  if(!token)return <LoginScreen/>;
  const openCustomer=(id:string)=>{setCurrentId(id);setPage('profile')};
@@ -58,21 +62,24 @@ function Workspace(){
  const shareText=(customerId:string)=>withShare('text',async()=>{
   const share=await api.share(token,customerId);
   const url='https://wa.me/'+normalizeWhatsAppPhone(share.phone)+'?text='+encodeURIComponent(share.message);
+  if(Platform.OS==='web'){setWebShare({kind:'text',phone:normalizeWhatsAppPhone(share.phone),url});return;}
   await Linking.openURL(url);
  });
  const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
   const share=await api.share(token,customerId);
   const phone=normalizeWhatsAppPhone(share.phone);
   const html=buildSummaryPdfHtml(share);
+  if(Platform.OS==='web'){setWebShare({kind:'pdf',phone,html,url:'https://wa.me/'+phone});return;}
   const file=await Print.printToFileAsync({html});
   await sharePdfToWhatsApp(file.uri,phone);
  });
  const savePurchaseAndShare=async(dto:NewPurchaseBatchDto)=>{
   const p=await api.createPurchaseBatch(token,dto);await refresh();openCustomer(p.customerId);
-  try{await shareText(p.customerId)}catch(e){Alert.alert('تم حفظ العملية','انحفظت عملية الشراء، لكن تعذر فتح المشاركة: '+(e instanceof Error?e.message:''))}
+  try{await shareText(p.customerId)}catch(e){const message='انحفظت عملية الشراء، لكن تعذر فتح المشاركة: '+(e instanceof Error?e.message:'');if(Platform.OS==='web')setError(message);else Alert.alert('تم حفظ العملية',message)}
  };
  return <Layout page={page} onChange={setPage} onLogout={()=>{void logout()}} refreshing={loading} onRefresh={refresh}>
   <BackgroundMusic/>
+  {Platform.OS==='web'&&webShare?<WebShareDialog data={webShare} onClose={()=>setWebShare(null)}/>:null}
   <StatusBar style="dark"/>
   {error?<View style={{marginBottom:13,gap:7}}><ErrorText message={error}/><Button title="إعادة المحاولة" onPress={()=>{void refresh()}} variant="outline"/></View>:null}
   {page==='dashboard'?<DashboardScreen data={dashboard} customers={customers} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer} onPurchases={()=>setPage('purchases')} onInsights={openInsights}/>:null}
@@ -87,5 +94,5 @@ function Workspace(){
 export default function App(){
  const [fontsLoaded]=useFonts({Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold});
  if(!fontsLoaded)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:C.background}}><ActivityIndicator color={C.gold}/></View>;
- return <AuthProvider><Workspace/></AuthProvider>;
+ return <SafeAreaProvider><AuthProvider><Workspace/></AuthProvider></SafeAreaProvider>;
 }

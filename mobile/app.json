@@ -30,6 +30,11 @@
       "eas": {
         "projectId": "891c2a50-5dc9-4f57-967a-326db25fa377"
       }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./src/assets/brand/alwan-logo.png",
+      "output": "single"
     }
   }
 }
