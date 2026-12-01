@@ -28,7 +28,6 @@ export async function renderPdf(html:string):Promise<Blob>{
   if(!original||!watermark)throw new Error('تعذر قراءة التقرير');
   const style=doc.createElement('style');style.textContent='html,body{width:794px;margin:0;padding:0;background:#F7F2EE}.pdf-page{width:794px;height:1123px;box-sizing:border-box;position:relative;padding:45px;background:#F7F2EE;overflow:hidden}.pdf-page .watermark{position:absolute;width:80%;max-width:none;top:50%;left:50%;transform:translate(-50%,-50%);z-index:0}.pdf-content{position:relative;z-index:1;display:flow-root;width:100%}';doc.head.appendChild(style);
   await doc.fonts.ready;
-  await Promise.all(Array.from(doc.images).map(img=>img.decode().catch(()=>{})));
   const blocks=Array.from(original.children) as HTMLElement[];
   const mark=watermark.cloneNode(true) as HTMLImageElement;
   original.remove();watermark.remove();
