@@ -85,7 +85,7 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
               <SectionHeading title="تعديل معلومات العميل" icon="✎"/>
               <Field label="اسم العميل" value={editName} onChangeText={setEditName}/>
               <Field label="رقم الهاتف مع مفتاح الدولة" value={editPhone} onChangeText={setEditPhone} keyboardType="phone-pad"/>
-              <AText weight="bold" size={11}>ملاحظة خاصة (لا تُرسل للعميل)</AText>
+              <AText weight="bold" size={11}>ملاحظة خاصة</AText>
               <TextInput value={editPrivateNote} onChangeText={setEditPrivateNote} multiline maxLength={2000} style={{minHeight:100,borderColor:C.line,borderWidth:1,borderRadius:12,padding:12,fontFamily:FONT.regular,color:C.ink,textAlign:'right',writingDirection:'rtl',textAlignVertical:'top',backgroundColor:C.white}}/>
               <ErrorText message={infoError}/>
               <View style={{flexDirection:'row-reverse',gap:8}}><Button title="حفظ التعديلات" loading={infoSaving} onPress={()=>void saveInfo()}/><Button title="إلغاء" disabled={infoSaving} variant="outline" onPress={()=>setEditInfo(false)}/></View>
