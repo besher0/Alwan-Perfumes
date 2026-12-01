@@ -19,4 +19,4 @@ export type CustomerShare = {phone:string;message:string;report?:ShareReport};
 
 export type ArchivedCustomer={id:string;name:string;phone:string;deletedAt:string;purchaseCount:number};
 export type CustomerResolution={archivedId:string;deletedAt:string;action:'restore'|'replace'};
-export type EditPurchaseOperation={purchasedAt:string;items:(PurchaseItemInput&{id?:string})[]};
+export type EditPurchaseOperation={revision:string;purchasedAt:string;items:(PurchaseItemInput&{id?:string})[]};
