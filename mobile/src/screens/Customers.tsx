@@ -1,21 +1,25 @@
-import React,{useEffect,useState} from 'react';
-import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
-import { api } from '../lib/api';
+import React,{useEffect,useRef,useState} from 'react';
+import { Modal,Pressable,ScrollView,TextInput,View,useWindowDimensions } from 'react-native';
+import { api,archivedCustomerError } from '../lib/api';
 import { NotePicker } from '../components/NotePicker';
 import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,ScreenHeading,SectionHeading } from '../components/UI';
 import { C,FONT } from '../theme/colors';
-import { Customer,PageResult } from '../lib/types';
+import { ArchivedCustomer,Customer,CustomerResolution,PageResult } from '../lib/types';
 
 const PAGE_SIZE=12;
 const EMPTY:PageResult<Customer>={items:[],total:0,page:1,pageSize:PAGE_SIZE,totalPages:0};
 
 export function CustomersScreen({token,onAdd,onOpen}:{
-  token:string;onAdd:(name:string,phone:string,favoriteNoteIds:string[],privateNote:string)=>Promise<void>;onOpen:(id:string)=>void;
+  token:string;onAdd:(name:string,phone:string,favoriteNoteIds:string[],privateNote:string,resolution?:CustomerResolution)=>Promise<void>;onOpen:(id:string)=>void;
 }){
   const [search,setSearch]=useState('');const [page,setPage]=useState(1);
   const [result,setResult]=useState<PageResult<Customer>>(EMPTY);const [loading,setLoading]=useState(true);const [listError,setListError]=useState('');
   const [adding,setAdding]=useState(false);const [name,setName]=useState('');const [phone,setPhone]=useState('');const [favorites,setFavorites]=useState<string[]>([]);const [privateNote,setPrivateNote]=useState('');
   const [error,setError]=useState('');const [saving,setSaving]=useState(false);const {width}=useWindowDimensions();
+  const [archived,setArchived]=useState<ArchivedCustomer|null>(null);
+  const [confirmReplace,setConfirmReplace]=useState(false);
+  const [resolutionError,setResolutionError]=useState('');
+  const lock=useRef(false);
   const [gridWidth,setGridWidth]=useState(0);const available=gridWidth||Math.min(1350,Math.max(0,width-(width>=820?276:width<430?26:38)));const columns=available>=1050?3:available>=650?2:1;const gap=13;
 
   useEffect(()=>{
@@ -30,13 +34,24 @@ export function CustomersScreen({token,onAdd,onOpen}:{
   },[token,search,page]);
 
   const submit=async()=>{
+    if(lock.current)return;
     setError('');
     if(name.trim().length<2){setError('اسم العميل مطلوب');return}
     if(phone.replace(/\D/g,'').length<8){setError('رقم الهاتف غير صالح');return}
-    setSaving(true);
+    lock.current=true;setSaving(true);
     try{await onAdd(name,phone,favorites,privateNote);setName('');setPhone('');setPrivateNote('');setFavorites([]);setAdding(false)}
-    catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ')}
-    finally{setSaving(false)}
+    catch(e){const previous=archivedCustomerError(e);if(previous){setArchived(previous);setConfirmReplace(false);setResolutionError('')}else setError(e instanceof Error?e.message:'تعذر الحفظ')}
+    finally{lock.current=false;setSaving(false)}
+  };
+  const closeResolution=()=>{if(lock.current)return;setArchived(null);setConfirmReplace(false);setResolutionError('')};
+  const resolve=async(action:'restore'|'replace')=>{
+    if(!archived||lock.current)return;
+    lock.current=true;setSaving(true);setResolutionError('');
+    try{
+      await onAdd(name,phone,favorites,privateNote,{archivedId:archived.id,deletedAt:archived.deletedAt,action});
+      setArchived(null);setConfirmReplace(false);setName('');setPhone('');setPrivateNote('');setFavorites([]);setAdding(false);
+    }catch(e){setResolutionError(e instanceof Error?e.message:'تعذر تنفيذ الإجراء')}
+    finally{lock.current=false;setSaving(false)}
   };
   const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
@@ -44,6 +59,37 @@ export function CustomersScreen({token,onAdd,onOpen}:{
       <View style={{flex:1,minWidth:Math.min(245,Math.max(0,width-52))}}><ScreenHeading eyebrow="CLIENTELLE / MEMBERS" title="العملاء" description="سجل لكل عميل مع مشترياته وتحليلات نوتاته العطرية." icon="♙"/></View>
       <Button title={adding?'إغلاق النموذج':'＋ عميل جديد'} onPress={()=>{setAdding(!adding);setError('')}}/>
     </View>
+    <Modal visible={archived!==null} transparent animationType="fade" onRequestClose={closeResolution}>
+      <View style={{flex:1,backgroundColor:'#302724B8',justifyContent:'center',alignItems:'center',padding:16}}>
+        <View accessibilityViewIsModal style={{width:'100%',maxWidth:500,maxHeight:'90%',minHeight:0,backgroundColor:C.paper,borderRadius:24,borderColor:C.line,borderWidth:1,overflow:'hidden'}}>
+          <View style={{height:4,backgroundColor:confirmReplace?C.error:C.goldDeep}}/>
+          <ScrollView style={{flexShrink:1,minHeight:0}} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:14}}>
+            <SectionHeading title={confirmReplace?'تأكيد الحذف النهائي':'هذا الرقم مرتبط بعميل محذوف'} icon={confirmReplace?'!':'♙'}/>
+            <View style={{backgroundColor:C.background,borderRadius:12,padding:12,borderWidth:1,borderColor:C.line,gap:4}}>
+              <AText weight="bold" size={14}>{archived?.name}</AText>
+              <AText color={C.muted} size={11}>+{archived?.phone} · {archived?.purchaseCount??0} عطر مسجل</AText>
+            </View>
+            {confirmReplace?<><View style={{backgroundColor:'#FBEEEB',borderRadius:12,padding:12,borderWidth:1,borderColor:'#EBD0CB'}}><AText color={C.error} size={12}>سيتم حذف العميل السابق ومشترياته وتقييماته وتفضيلاته وملاحظاته نهائيًا، ثم إنشاء عميل جديد ببيانات النموذج الحالي. لا يمكن التراجع عن هذا الإجراء.</AText></View>
+              <ErrorText message={resolutionError}/>
+              <Button title="تأكيد الحذف وإنشاء عميل جديد" variant="danger" loading={saving} onPress={()=>void resolve('replace')}/>
+              <Button title="رجوع" variant="outline" disabled={saving} onPress={()=>{setConfirmReplace(false);setResolutionError('')}}/>
+            </>:<>
+              <AText color={C.muted} size={12}>اختر الإجراء المناسب لهذا الرقم.</AText>
+              <View style={{gap:7,padding:12,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.background}}>
+                <AText size={11}>استرجاع الملف السابق بكل مشترياته وتحليلاته وتفضيلاته وبياناته دون تغيير.</AText>
+                <Button title="استعادة العميل السابق" loading={saving} onPress={()=>void resolve('restore')}/>
+              </View>
+              <View style={{gap:7,padding:12,borderRadius:12,borderWidth:1,borderColor:'#EBD0CB',backgroundColor:'#FBEEEB'}}>
+                <AText color={C.error} size={11}>حذف جميع بيانات العميل السابق والبدء بملف جديد بنفس الرقم.</AText>
+                <Button title="حذف القديم وإنشاء عميل جديد" variant="danger" disabled={saving} onPress={()=>{setConfirmReplace(true);setResolutionError('')}}/>
+              </View>
+              <ErrorText message={resolutionError}/>
+              <Button title="إلغاء والعودة" variant="outline" disabled={saving} onPress={closeResolution}/>
+            </>}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
     {adding?<Card style={{gap:15}}>
       <SectionHeading title="تسجيل عميل جديد" description="يُستخدم رقم الهاتف لتعريف ملف العميل" icon="♙"/>
       <View style={{flexDirection:available>=610?'row-reverse':'column',gap:12}}>
