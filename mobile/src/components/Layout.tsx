@@ -1,10 +1,11 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { C } from '../theme/colors';
 import { Page } from '../lib/types';
 import { AText, Button } from './UI';
+import { WorkspaceScroll } from './WorkspaceScroll';
 
 const NAV:{key:Page;label:string;symbol:string}[]=[
   {key:'dashboard',label:'الرئيسية',symbol:'▦'},
@@ -50,7 +51,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Image source={width>height?require('../assets/floral/login-landscape.jpg'):require('../assets/floral/login-portrait.jpg')} style={{width:'100%',height:'100%',opacity:0.25}} resizeMode="cover" accessible={false}/>
         </View>
-        {!tablet?<View style={{backgroundColor:C.sidebar,paddingTop:12,paddingBottom:8,paddingHorizontal:13}}>
+        {!tablet?<View style={{flexShrink:0,backgroundColor:C.sidebar,paddingTop:12,paddingBottom:8,paddingHorizontal:13}}>
           <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',marginBottom:9}}>
             <View style={{flexDirection:'row-reverse',alignItems:'center',gap:8}}>
               <Image source={require('../assets/brand/alwan-logo.png')} resizeMode="contain" style={{width:38,height:38}} accessible={false}/>
@@ -64,7 +65,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
             </Pressable>)}
           </View>
         </View>:null}
-        <ScrollView style={{flex:1,minHeight:0,minWidth:0,width:'100%'}} contentContainerStyle={{flexGrow:1,paddingHorizontal:tablet?25:narrow?13:19,paddingTop:tablet?20:14,paddingBottom:45}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <WorkspaceScroll paddingHorizontal={tablet?25:narrow?13:19} paddingTop={tablet?20:14}>
           <View style={{width:'100%',maxWidth:1350,minWidth:0,alignSelf:'center',gap:narrow?14:20}}>
             <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10,minHeight:30}}>
               <View style={{flexDirection:'row-reverse',gap:8,alignItems:'center',flexShrink:1}}>
@@ -75,7 +76,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
             </View>
             {children}
           </View>
-        </ScrollView>
+        </WorkspaceScroll>
       </View>
     </View>
   </SafeAreaView>;
