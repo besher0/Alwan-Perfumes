@@ -70,7 +70,7 @@ export function LoginScreen() {
                 accessibilityLabel="شعار علوان للعطور"
               />
               <AText color={C.gold} size={10} style={styles.english}>
-                ALWAN PERFUMES
+                ELWAN PERFUMES
               </AText>
             </View>
 

@@ -23,10 +23,10 @@ export function DashboardScreen({data,customers,onAdd,onCustomer,onPurchases,onI
   const spotlight=customers[0];
   const recent=data?.recentPurchases||[];
   return <View style={{gap:17}}>
-    <ScreenHeading eyebrow="ALWAN / OVERVIEW" title="الرئيسية" description="لوحة إدارة العملاء والمشتريات والذوق العطري." icon="✧"/>
+    <ScreenHeading eyebrow="ELWAN / OVERVIEW" title="الرئيسية" description="لوحة إدارة العملاء والمشتريات والذوق العطري." icon="✧"/>
     <View style={{backgroundColor:'#3D2D29',padding:25,borderRadius:20,gap:13,overflow:'hidden',minHeight:161,justifyContent:'center'}}>
       <AText size={95} color="#FFFFFF0A" style={{position:'absolute',left:12,top:-18}}>✿</AText>
-      <AText size={10} weight="bold" color="#D7AC75" style={{letterSpacing:1.2}}>ALWAN / OVERVIEW</AText>
+      <AText size={10} weight="bold" color="#D7AC75" style={{letterSpacing:1.2}}>ELWAN / OVERVIEW</AText>
       <AText weight="extra" size={wide?24:21} color={C.white}>عالم من العطور والذوق الرفيع</AText>
       <AText size={11} color="#E0CDC1">كل عميل له ملفه، مشترياته، بصمته العطرية وتفضيلاته الخاصة.</AText>
       <Button title="＋ تسجيل عملية شراء" onPress={onAdd} style={{alignSelf:'flex-start',minWidth:155}}/>

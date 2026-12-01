@@ -37,7 +37,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
           <View style={{width:50,height:50,backgroundColor:'#FFFFFF0D',borderColor:'#BE986B',borderWidth:1,borderRadius:25,alignItems:'center',justifyContent:'center'}}>
             <Image source={require('../assets/brand/alwan-logo.png')} resizeMode="contain" style={{width:48,height:48}} accessible={false}/>
           </View>
-          <View style={{flex:1}}><AText size={18} weight="extra" color="#FFF8F1">علوان للعطور</AText><AText size={9} color="#D9C2B2" style={{textAlign:'left'}}>ALWAN PERFUMES</AText></View>
+          <View style={{flex:1}}><AText size={18} weight="extra" color="#FFF8F1">علوان للعطور</AText><AText size={9} color="#D9C2B2" style={{textAlign:'left'}}>ELWAN PERFUMES</AText></View>
         </View>
         <AText size={10} color="#C6B3A8" style={{marginBottom:15}}>القائمة الرئيسية</AText>
         <View style={{gap:6}}>{menu()}</View>
@@ -55,7 +55,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
           <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',marginBottom:9}}>
             <View style={{flexDirection:'row-reverse',alignItems:'center',gap:8}}>
               <Image source={require('../assets/brand/alwan-logo.png')} resizeMode="contain" style={{width:38,height:38}} accessible={false}/>
-              <View style={{gap:1}}><AText color={C.white} size={17} weight="extra">علوان للعطور</AText><AText size={8} color="#D4BCAA">ALWAN PERFUMES</AText></View>
+              <View style={{gap:1}}><AText color={C.white} size={17} weight="extra">علوان للعطور</AText><AText size={8} color="#D4BCAA">ELWAN PERFUMES</AText></View>
             </View>
             <Pressable onPress={onLogout} style={{paddingVertical:8,paddingHorizontal:12,borderWidth:1,borderColor:'#856F61',borderRadius:10}}><AText color={C.white} size={10}>خروج</AText></Pressable>
           </View>
