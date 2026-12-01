@@ -117,10 +117,10 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  fullScreenBackground: { flex: 1, width: '100%', height: '100%', backgroundColor: C.background },
+  fullScreenBackground: { flex: 1, minHeight: 0, width: '100%', backgroundColor: C.background },
   backgroundImage: { width: '100%', height: '100%' },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-  flex: { flex: 1 },
+  safe: { flex: 1, minHeight: 0, backgroundColor: 'transparent' },
+  flex: { flex: 1, minHeight: 0, minWidth: 0 },
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
   card: {
     width: '100%',

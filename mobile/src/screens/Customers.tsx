@@ -16,7 +16,7 @@ export function CustomersScreen({token,onAdd,onOpen}:{
   const [result,setResult]=useState<PageResult<Customer>>(EMPTY);const [loading,setLoading]=useState(true);const [listError,setListError]=useState('');
   const [adding,setAdding]=useState(false);const [name,setName]=useState('');const [phone,setPhone]=useState('');const [favorites,setFavorites]=useState<string[]>([]);const [privateNote,setPrivateNote]=useState('');
   const [error,setError]=useState('');const [saving,setSaving]=useState(false);const {width}=useWindowDimensions();
-  const available=width-(width>=820?282:38);const columns=available>=1050?3:available>=650?2:1;const gap=13;
+  const [gridWidth,setGridWidth]=useState(0);const available=gridWidth||Math.min(1350,Math.max(0,width-(width>=820?276:width<430?26:38)));const columns=available>=1050?3:available>=650?2:1;const gap=13;
 
   useEffect(()=>{
     let active=true;
@@ -41,12 +41,12 @@ export function CustomersScreen({token,onAdd,onOpen}:{
   const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:13}}>
-      <View style={{flex:1,minWidth:245}}><ScreenHeading eyebrow="CLIENTELLE / MEMBERS" title="العملاء" description="سجل لكل عميل مع مشترياته وتحليلات نوتاته العطرية." icon="♙"/></View>
+      <View style={{flex:1,minWidth:Math.min(245,Math.max(0,width-52))}}><ScreenHeading eyebrow="CLIENTELLE / MEMBERS" title="العملاء" description="سجل لكل عميل مع مشترياته وتحليلات نوتاته العطرية." icon="♙"/></View>
       <Button title={adding?'إغلاق النموذج':'＋ عميل جديد'} onPress={()=>{setAdding(!adding);setError('')}}/>
     </View>
     {adding?<Card style={{gap:15}}>
       <SectionHeading title="تسجيل عميل جديد" description="يُستخدم رقم الهاتف لتعريف ملف العميل" icon="♙"/>
-      <View style={{flexDirection:width>=610?'row-reverse':'column',gap:12}}>
+      <View style={{flexDirection:available>=610?'row-reverse':'column',gap:12}}>
         <Field label="اسم العميل *" value={name} onChangeText={setName} placeholder="الاسم الكامل" style={{flexGrow:1,flexShrink:1}} />
         <Field label="رقم الهاتف مع مفتاح الدولة *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+963 9xx xxx xxx" style={{flexGrow:1,flexShrink:1}}/>
       </View>
@@ -59,11 +59,11 @@ export function CustomersScreen({token,onAdd,onOpen}:{
     </Card>:null}
     <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
       <TextInput value={search} onChangeText={value=>{setSearch(value);setPage(1)}} placeholder="بحث بالاسم أو رقم الهاتف..." placeholderTextColor={C.muted}
-        returnKeyType="search" style={{minHeight:46,flexGrow:1,minWidth:220,maxWidth:490,backgroundColor:'#FFFDFC',borderWidth:1,borderColor:C.line,borderRadius:11,paddingHorizontal:14,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
+        returnKeyType="search" style={{minHeight:46,flexGrow:1,minWidth:0,width:available<500?'100%':undefined,maxWidth:490,backgroundColor:'#FFFDFC',borderWidth:1,borderColor:C.line,borderRadius:11,paddingHorizontal:14,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
       <AText size={10} color={C.muted}>{result.total} عميل</AText>
     </View>
     <ErrorText message={listError}/>
-    {loading?<Card><Empty text="جاري تحميل العملاء..."/></Card>:!result.items.length?<Card><Empty text={search.trim()?'لا يوجد عملاء مطابقون للبحث':'لا يوجد عملاء مسجلون بعد'}/></Card>:<View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap}}>
+    {loading?<Card><Empty text="جاري تحميل العملاء..."/></Card>:!result.items.length?<Card><Empty text={search.trim()?'لا يوجد عملاء مطابقون للبحث':'لا يوجد عملاء مسجلون بعد'}/></Card>:<View onLayout={e=>{const next=Math.floor(e.nativeEvent.layout.width);if(next>0&&next!==gridWidth)setGridWidth(next)}} style={{width:'100%',minWidth:0,flexDirection:'row-reverse',flexWrap:'wrap',gap}}>
       {result.items.map(c=><Pressable key={c.id} onPress={()=>onOpen(c.id)} style={{width:columns===1?'100%':Math.floor((available-gap*(columns-1))/columns),minWidth:0}}>
         <Card style={{gap:13,minHeight:195,padding:17}}>
           <View style={{flexDirection:'row-reverse',alignItems:'center',gap:11}}>

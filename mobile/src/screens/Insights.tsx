@@ -13,7 +13,7 @@ function Bars({rows,kind}:{rows:NoteStat[];kind:'rating'|'count'}){
       return <View key={n.noteId} style={{flexDirection:'row-reverse',gap:9,alignItems:'center'}}>
         <NoteArtwork id={n.noteId} size={34}/>
         <AText weight="bold" size={10} style={{width:65}}>{n.name}</AText>
-        <View style={{flex:1,backgroundColor:'#F1E7DF',height:9,borderRadius:10,overflow:'hidden'}}>
+        <View style={{flex:1,minWidth:0,backgroundColor:'#F1E7DF',height:9,borderRadius:10,overflow:'hidden'}}>
           <View style={{alignSelf:'flex-end',height:'100%',borderRadius:10,width:(Math.min(100,value/max*100)+'%') as any,backgroundColor:kind==='rating'?C.gold:C.rose}}/>
         </View>
         <AText weight="bold" color={C.goldDeep} size={10} style={{minWidth:44,textAlign:'left'}}>{kind==='count'?n.count+' ×':n.avgRating.toFixed(1)+' ★'}</AText>
@@ -23,10 +23,11 @@ function Bars({rows,kind}:{rows:NoteStat[];kind:'rating'|'count'}){
 }
 
 function MiniStat({title,value,image}:{title:string;value:string|number;image?:string}){
-  return <Card style={{flexGrow:1,flexBasis:160,minHeight:110,gap:9,padding:16}}>
+  const {width}=useWindowDimensions();
+  return <Card style={{flexGrow:1,flexBasis:width<430?'45%':160,minWidth:0,minHeight:110,gap:9,padding:16}}>
     <AText color={C.muted} size={10}>{title}</AText>
     <View style={{flexDirection:'row-reverse',gap:8,alignItems:'center'}}>
-      {image?<NoteArtwork id={image} size={49}/>:null}
+      {image?<NoteArtwork id={image} size={width<430?32:49}/>:null}
       <AText weight="extra" size={image?14:22}>{value}</AText>
     </View>
   </Card>;
@@ -40,7 +41,7 @@ export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShare
   const [error,setError]=useState('');const [selectedId,setSelectedId]=useState(initialCustomerId);
   const [search,setSearch]=useState('');const [results,setResults]=useState<Customer[]>([]);
   const [searching,setSearching]=useState(false);const [searchError,setSearchError]=useState('');
-  const {width}=useWindowDimensions();const wide=width>=1120;
+  const {width}=useWindowDimensions();const wide=Math.min(1350,width-(width>=820?276:38))>=900;
 
   useEffect(()=>{setSelectedId(initialCustomerId)},[initialCustomerId]);
   useEffect(()=>{
@@ -80,11 +81,11 @@ export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShare
       {!searching&&search.trim().length>=2&&!results.length&&!searchError?<Empty text="لا يوجد عميل مطابق لهذا البحث"/>:null}
       {results.map(c=><Pressable key={c.id} onPress={()=>choose(c)} style={{flexDirection:'row-reverse',alignItems:'center',gap:10,padding:12,borderRadius:11,borderWidth:1,borderColor:C.line,backgroundColor:'#FFFCF9'}}>
         <View style={{width:39,height:39,borderRadius:12,backgroundColor:'#EDDFD1',alignItems:'center',justifyContent:'center'}}><AText weight="bold" color="#7A5036">{c.name[0]}</AText></View>
-        <View style={{flex:1,gap:2}}><AText weight="bold" size={12}>{c.name}</AText><AText color={C.muted} size={10}>{'+'+c.phone}</AText></View>
+        <View style={{flex:1,minWidth:0,gap:2}}><AText weight="bold" size={12}>{c.name}</AText><AText color={C.muted} size={10}>{'+'+c.phone}</AText></View>
         <AText color={C.gold} weight="bold" size={10}>اختيار ←</AText>
       </Pressable>)}
-      {customer?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,borderTopWidth:1,borderTopColor:C.line,paddingTop:12}}>
-        <View style={{flex:1,gap:3}}><AText color={C.muted} size={9}>العميل المحدد</AText><AText weight="bold" size={13}>{customer.name}</AText></View>
+      {customer?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:10,borderTopWidth:1,borderTopColor:C.line,paddingTop:12}}>
+        <View style={{flex:1,minWidth:0,gap:3}}><AText color={C.muted} size={9}>العميل المحدد</AText><AText weight="bold" size={13}>{customer.name}</AText></View>
         <Button title="تغيير العميل" variant="light" onPress={clearSelection}/>
       </View>:null}
     </Card>
@@ -102,7 +103,7 @@ export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShare
       </View>
       <Card style={{gap:13}}>
         <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:10}}>
-          <View style={{flex:1,minWidth:185}}><SectionHeading title="النوتات التي اختارها العميل كمفضّلة" icon="♡" description="تفضيلات صريحة، مستقلة عن التقييمات وتكرار الشراء"/></View>
+          <View style={{flex:1,minWidth:0}}><SectionHeading title="النوتات التي اختارها العميل كمفضّلة" icon="♡" description="تفضيلات صريحة، مستقلة عن التقييمات وتكرار الشراء"/></View>
           <View style={{flexDirection:'row-reverse',gap:8,flexWrap:'wrap'}}>
             <Button title="إرسال PDF" loading={sharing==='pdf'} disabled={sharing!==null} variant="light" onPress={()=>{setError('');void onSharePdf(selectedId).catch(e=>setError(e instanceof Error?e.message:'تعذر إنشاء ملف PDF'))}}/>
             <Button title="إرسال نص" loading={sharing==='text'} disabled={sharing!==null} variant="outline" onPress={()=>{setError('');void onShareText(selectedId).catch(e=>setError(e instanceof Error?e.message:'تعذر إرسال النص'))}}/>

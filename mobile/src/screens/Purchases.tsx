@@ -13,7 +13,7 @@ const EMPTY:PageResult<Purchase>={items:[],total:0,page:1,pageSize:PAGE_SIZE,tot
 export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:string;purchases?:Purchase[];onAdd:()=>void;onCustomer:(id:string)=>void;onRatingChanged:()=>Promise<void>}){
   const [search,setSearch]=useState('');const [page,setPage]=useState(1);const [result,setResult]=useState<PageResult<Purchase>>(EMPTY);
   const [loading,setLoading]=useState(true);const [error,setError]=useState('');
-  const {width}=useWindowDimensions();const table=width>=920;
+  const {width}=useWindowDimensions();const table=Math.min(1350,width-(width>=820?276:38))>=790;
   useEffect(()=>{
     let active=true;
     const timer=setTimeout(()=>{
@@ -27,12 +27,12 @@ export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:
   const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:12}}>
-      <View style={{flex:1,minWidth:245}}><ScreenHeading eyebrow="PURCHASES / HISTORY" title="المشتريات" description="العطور المسجلة ضمن عمليات الشراء وتقييم كل عطر، مرتبطة بملفات العملاء." icon="▤"/></View>
+      <View style={{flex:1,minWidth:Math.min(245,Math.max(0,width-52))}}><ScreenHeading eyebrow="PURCHASES / HISTORY" title="المشتريات" description="العطور المسجلة ضمن عمليات الشراء وتقييم كل عطر، مرتبطة بملفات العملاء." icon="▤"/></View>
       <Button title="＋ شراء جديد" onPress={onAdd}/>
     </View>
     <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
       <TextInput value={search} onChangeText={value=>{setSearch(value);setPage(1)}} placeholder="اسم العميل، العطر أو النوتة..." placeholderTextColor={C.muted}
-        returnKeyType="search" style={{height:46,minWidth:210,flexGrow:1,maxWidth:490,borderRadius:11,backgroundColor:'#FFFDFC',borderColor:C.line,borderWidth:1,paddingHorizontal:13,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
+        returnKeyType="search" style={{height:46,minWidth:0,width:width<520?'100%':undefined,flexGrow:1,maxWidth:490,borderRadius:11,backgroundColor:'#FFFDFC',borderColor:C.line,borderWidth:1,paddingHorizontal:13,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
       <AText size={10} color={C.muted}>{result.total} عطر</AText>
     </View>
     <ErrorText message={error}/>
@@ -49,7 +49,7 @@ export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:
           <AText color={C.muted} style={{flex:1}} size={9}>{arDate(p.purchasedAt)}</AText>
           <View style={{flex:1}}><Stars rating={p.rating} size={13}/></View>
         </View>:<>
-          <View style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:8,alignItems:'center'}}>
+          <View style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
             <AText weight="bold" size={13}>{p.perfumeName}</AText><Stars rating={p.rating} size={15}/>
           </View>
           <View style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>

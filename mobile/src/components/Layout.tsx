@@ -47,7 +47,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
       </View>:null}
       <ImageBackground
         source={width>height?require('../assets/floral/login-landscape.jpg'):require('../assets/floral/login-portrait.jpg')}
-        style={{flex:1,minWidth:0,backgroundColor:C.background}}
+        style={{flex:1,minWidth:0,minHeight:0,backgroundColor:C.background}}
         imageStyle={{opacity:0.25}}
         resizeMode="cover"
       >
@@ -59,15 +59,15 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
             </View>
             <Pressable onPress={onLogout} style={{paddingVertical:8,paddingHorizontal:12,borderWidth:1,borderColor:'#856F61',borderRadius:10}}><AText color={C.white} size={10}>خروج</AText></Pressable>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:'row-reverse',gap:6,paddingBottom:2}}>
+          <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6,paddingBottom:2}}>
             {NAV.map(item=><Pressable key={item.key} onPress={()=>onChange(item.key)} style={{backgroundColor:active(item.key)?'#705950':'transparent',borderRadius:9,paddingVertical:8,paddingHorizontal:narrow?11:15}}>
               <AText color={C.white} size={10} weight="bold">{item.label}</AText>
             </Pressable>)}
-          </ScrollView>
+          </View>
         </View>:null}
-        <ScrollView contentContainerStyle={{flexGrow:1,paddingHorizontal:tablet?25:narrow?13:19,paddingTop:tablet?20:14,paddingBottom:45}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={{width:'100%',maxWidth:1350,alignSelf:'center',gap:20}}>
-            <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:10,minHeight:30}}>
+        <ScrollView style={{flex:1,minHeight:0,minWidth:0}} contentContainerStyle={{flexGrow:1,paddingHorizontal:tablet?25:narrow?13:19,paddingTop:tablet?20:14,paddingBottom:45}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={{width:'100%',maxWidth:1350,minWidth:0,alignSelf:'center',gap:narrow?14:20}}>
+            <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10,minHeight:30}}>
               <View style={{flexDirection:'row-reverse',gap:8,alignItems:'center',flexShrink:1}}>
                 <AText color={C.muted} size={10}>علوان</AText><AText color="#C7B8AE" size={10}>/</AText>
                 <AText weight="bold" size={10}>{pageName(page)}</AText>

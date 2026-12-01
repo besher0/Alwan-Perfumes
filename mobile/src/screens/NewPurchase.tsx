@@ -38,7 +38,7 @@ export function NewPurchaseScreen({token,initialCustomerId,onCreateCustomer,onSa
     <ScreenHeading eyebrow="PURCHASE / NEW" title="شراء جديد" description="سجل عدة عطور للعميل ضمن عملية واحدة." icon="▤"/>
     <Card style={{gap:10}}>
       <SectionHeading title="بيانات العملية" icon="♙"/>
-      {selected?<View style={{flexDirection:'row-reverse',alignItems:'center',gap:8,backgroundColor:C.goldLight,padding:10,borderRadius:10}}><View style={{flex:1}}><AText weight="bold" size={13}>{selected.name}</AText><AText size={10} color={C.muted}>+{selected.phone}</AText></View><Button title="تغيير" variant="outline" disabled={saving!==null} onPress={()=>{setSelected(null);setSearch('')}}/></View>:<>
+      {selected?<View style={{flexDirection:'row-reverse',alignItems:'center',gap:8,backgroundColor:C.goldLight,padding:10,borderRadius:10}}><View style={{flex:1,minWidth:0}}><AText weight="bold" size={13}>{selected.name}</AText><AText size={10} color={C.muted}>+{selected.phone}</AText></View><Button title="تغيير" variant="outline" disabled={saving!==null} onPress={()=>{setSelected(null);setSearch('')}}/></View>:<>
         <Field label="بحث عن العميل *" value={search} onChangeText={setSearch} placeholder="اسم العميل أو رقم الهاتف" editable={saving===null}/>
         {searching?<AText size={10} color={C.muted}>جاري البحث...</AText>:null}<ErrorText message={searchError}/>
         {results.map(c=><Pressable key={c.id} onPress={()=>{setSelected(c);setSearch('')}} style={{padding:9,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.white}}><AText weight="bold" size={12}>{c.name}</AText><AText size={10} color={C.muted}>+{c.phone}</AText></Pressable>)}
@@ -55,7 +55,7 @@ export function NewPurchaseScreen({token,initialCustomerId,onCreateCustomer,onSa
     <Button title="＋ إضافة عطر آخر" variant="outline" disabled={saving!==null||items.length>=30} onPress={()=>{const key=nextKey.current++;setItems(prev=>[...prev,blank(key)])}}/>
     <Card style={{gap:8}}><NotePicker label="النوتات المفضلة للعميل (اختياري)" selected={favorites} onChange={ids=>{setFavorites(ids);setFavoritesDirty(true)}} disabled={saving!==null||!selected}/></Card>
     <Card style={{gap:10}}><AText weight="bold" size={13}>ملخص العملية</AText><AText color={C.muted} size={11}>{items.length} عطر · عملية شراء واحدة</AText><ErrorText message={error}/>
-      <View style={{flexDirection:width>=430?'row-reverse':'column',gap:8}}><Button title="حفظ العملية" loading={saving==='save'} disabled={saving!==null} onPress={()=>void submit(false)} style={{flex:1}}/><Button title="حفظ وإرسال نص" variant="outline" loading={saving==='share'} disabled={saving!==null} onPress={()=>void submit(true)} style={{flex:1}}/></View>
+      <View style={{flexDirection:width>=480?'row-reverse':'column',gap:8}}><Button title="حفظ العملية" loading={saving==='save'} disabled={saving!==null} onPress={()=>void submit(false)} style={{flex:1,minWidth:0}}/><Button title="حفظ وإرسال نص" variant="outline" loading={saving==='share'} disabled={saving!==null} onPress={()=>void submit(true)} style={{flex:1,minWidth:0}}/></View>
     </Card>
   </View>
 }

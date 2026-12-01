@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "web:setup": "expo install react-dom react-native-web @expo/metro-runtime",
+    "web:setup": "expo install react-dom react-native-web @expo/metro-runtime && npm install html2canvas jspdf",
     "build:web": "expo export --platform web"
   },
   "dependencies": {

@@ -15,7 +15,7 @@ class AlwanWhatsAppModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AlwanWhatsApp")
 
-    AsyncFunction("sharePdf") { fileUri: String, phone: String ->
+    AsyncFunction("sharePdf") { fileUri: String, phone: String, caption: String ->
       require(Regex("^[1-9][0-9]{7,14}$").matches(phone)) {
         "رقم الزبون غير صالح"
       }
@@ -38,6 +38,7 @@ class AlwanWhatsAppModule : Module() {
       val send = Intent(Intent.ACTION_SEND).apply {
         type = "application/pdf"
         putExtra(Intent.EXTRA_STREAM, contentUri)
+        putExtra(Intent.EXTRA_TEXT, caption)
         putExtra("jid", phone + "@s.whatsapp.net")
         clipData = ClipData.newRawUri("ملخص علوان للعطور", contentUri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

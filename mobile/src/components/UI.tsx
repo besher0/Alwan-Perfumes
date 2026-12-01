@@ -6,19 +6,20 @@ import { NOTE_IMAGES, noteLabel } from '../lib/notes';
 export function AText({ children, weight='regular', size=14, color=C.ink, style, numberOfLines }: {
   children?:React.ReactNode;weight?:'regular'|'bold'|'extra';size?:number;color?:string;style?:StyleProp<TextStyle>;numberOfLines?:number;
 }) {
-  return <Text numberOfLines={numberOfLines} style={[{fontFamily:FONT[weight],fontSize:size,color,writingDirection:'rtl',textAlign:'right',lineHeight:size*1.85},style]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} style={[{minWidth:0,maxWidth:'100%',flexShrink:1,fontFamily:FONT[weight],fontSize:size,color,writingDirection:'rtl',textAlign:'right',lineHeight:size*1.85},style]}>{children}</Text>;
 }
 
 export function Card({children,style,padded=true}:{children:React.ReactNode;style?:StyleProp<ViewStyle>;padded?:boolean}){
   const {width}=useWindowDimensions();
-  return <View style={[{backgroundColor:C.paper,borderColor:C.line,borderWidth:1,borderRadius:18,padding:padded?(width<480?14:18):0,overflow:'hidden'},style]}>{children}</View>;
+  return <View style={[{minWidth:0,maxWidth:'100%',backgroundColor:C.paper,borderColor:C.line,borderWidth:1,borderRadius:18,padding:padded?(width<480?14:18):0,overflow:'hidden'},style]}>{children}</View>;
 }
 
 export function Button({title,onPress,variant='gold',disabled=false,loading=false,style}:{title:string;onPress:()=>void;variant?:'gold'|'outline'|'light'|'danger';disabled?:boolean;loading?:boolean;style?:StyleProp<ViewStyle>}) {
+  const {width}=useWindowDimensions();
   const bg=variant==='gold'?C.goldDeep:variant==='danger'?C.error:variant==='light'?C.goldLight:'transparent';
   const fg=variant==='gold'||variant==='danger'?C.white:C.goldDeep;
   return <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled||loading} onPress={onPress}
-    style={({pressed})=>[{minHeight:46,borderRadius:13,paddingHorizontal:18,paddingVertical:10,backgroundColor:bg,borderColor:variant==='outline'?C.goldLight:bg,borderWidth:1,alignItems:'center',justifyContent:'center',opacity:disabled ? 0.55 : pressed ? 0.75 : 1},style]}>
+    style={({pressed})=>[{minWidth:0,maxWidth:'100%',flexShrink:1,minHeight:46,borderRadius:13,paddingHorizontal:width<430?12:18,paddingVertical:10,backgroundColor:bg,borderColor:variant==='outline'?C.goldLight:bg,borderWidth:1,alignItems:'center',justifyContent:'center',opacity:disabled ? 0.55 : pressed ? 0.75 : 1},style]}>
       {loading?<ActivityIndicator color={fg}/>:<AText color={fg} weight="bold" size={12} style={{textAlign:'center'}}>{title}</AText>}
   </Pressable>;
 }
@@ -29,7 +30,7 @@ export function Field({label,value,onChangeText,placeholder,keyboardType='defaul
  return <View style={[{minWidth:0,flexGrow:1,flexShrink:1,gap:6},style]}>
     <AText size={11} weight="bold" color={C.ink}>{label}</AText>
     <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#B1A198" keyboardType={keyboardType} secureTextEntry={secure} editable={editable}
-      autoCapitalize="none" style={{height:46,borderWidth:1,borderColor:C.line,backgroundColor:C.white,borderRadius:12,paddingHorizontal:13,fontSize:12,fontFamily:FONT.regular,color:C.ink,textAlign:'right',writingDirection:'rtl',opacity:editable?1:.65}}/>
+      autoCapitalize="none" style={{minWidth:0,width:'100%',height:46,borderWidth:1,borderColor:C.line,backgroundColor:C.white,borderRadius:12,paddingHorizontal:13,fontSize:12,fontFamily:FONT.regular,color:C.ink,textAlign:'right',writingDirection:'rtl',opacity:editable?1:.65}}/>
   </View>;
 }
 
@@ -51,7 +52,7 @@ export function ScreenHeading({eyebrow,title,description,icon='✧'}:{eyebrow:st
     <View style={{width:width<480?40:47,height:width<480?40:47,borderRadius:13,backgroundColor:'#F1E8DF',alignItems:'center',justifyContent:'center'}}>
       <AText color={C.gold} size={22} style={{textAlign:'center'}}>{icon}</AText>
     </View>
-    <View style={{flex:1,gap:2}}>
+    <View style={{flex:1,minWidth:0,gap:2}}>
       <AText weight="bold" size={10} color={C.gold} style={{letterSpacing:1.3,textAlign:'right'}}>{eyebrow}</AText>
       <AText weight="extra" size={titleSize} style={{lineHeight:titleSize*1.6}}>{title}</AText>
       <AText color={C.muted} size={11}>{description}</AText>
@@ -66,7 +67,7 @@ export function NoteArtwork({id,size=64}:{id:string;size?:number}){
 }
 
 export function Stars({rating,onChange,size=24}:{rating:number;onChange?:(v:number)=>void;size?:number}) {
-  return <View style={{flexDirection:'row-reverse',justifyContent:'flex-end',alignItems:'center',gap:3}}>
+  return <View style={{flexDirection:'row-reverse',justifyContent:'flex-end',alignItems:'center',flexShrink:0,gap:2}}>
     {Array.from({length:5},(_,i)=>i+1).map(n=><Pressable key={n} disabled={!onChange} onPress={()=>onChange?.(n)} accessibilityRole="button" accessibilityLabel={`تقييم ${n} نجوم`} hitSlop={6}>
       <Text style={{fontSize:size,color:n<=rating?C.gold:'#D7CAC0'}}>★</Text>
     </Pressable>)}
@@ -141,7 +142,7 @@ export function NoteTile({id,selected=false,onPress,width=112,disabled=false,com
 
 export function NoteTag({id}:{id:string}){
   return <View style={{
-    flexDirection:'row-reverse',alignItems:'center',gap:7,
+    flexDirection:'row-reverse',alignItems:'center',gap:7,minWidth:0,maxWidth:'100%',flexShrink:1,
     borderColor:'#E6D8CE',borderWidth:1,backgroundColor:'#FFFAF7',
     borderRadius:10,paddingVertical:3,paddingHorizontal:8,minHeight:37,
   }}>

@@ -4,8 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import * as Print from 'expo-print';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { WebShareDialog,WebShareData } from './src/components/WebShareDialog';
+import { openPdfChatWindow,downloadPdfAndOpenChat } from './src/lib/webPdfShare';
 import { buildSummaryPdfHtml } from './src/lib/pdfReport';
-import { sharePdfToWhatsApp,normalizeWhatsAppPhone } from './src/lib/whatsapp';
+import { sharePdfToWhatsApp,normalizeWhatsAppPhone,PDF_CAPTION } from './src/lib/whatsapp';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
 import { Layout } from './src/components/Layout';
@@ -66,12 +67,15 @@ function Workspace(){
   await Linking.openURL(url);
  });
  const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
-  const share=await api.share(token,customerId);
-  const phone=normalizeWhatsAppPhone(share.phone);
-  const html=buildSummaryPdfHtml(share);
-  if(Platform.OS==='web'){setWebShare({kind:'pdf',phone,html,url:'https://wa.me/'+phone});return;}
-  const file=await Print.printToFileAsync({html});
-  await sharePdfToWhatsApp(file.uri,phone);
+  const target=Platform.OS==='web'?openPdfChatWindow():null;
+  try{
+    const share=await api.share(token,customerId);
+    const phone=normalizeWhatsAppPhone(share.phone);
+    const html=await buildSummaryPdfHtml(share);
+    if(Platform.OS==='web'){await downloadPdfAndOpenChat(html,phone,PDF_CAPTION,target);return;}
+    const file=await Print.printToFileAsync({html});
+    await sharePdfToWhatsApp(file.uri,phone,PDF_CAPTION);
+  }catch(e){target?.close();throw e}
  });
  const savePurchaseAndShare=async(dto:NewPurchaseBatchDto)=>{
   const p=await api.createPurchaseBatch(token,dto);await refresh();openCustomer(p.customerId);

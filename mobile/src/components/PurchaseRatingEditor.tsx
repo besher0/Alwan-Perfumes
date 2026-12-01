@@ -22,7 +22,7 @@ export function PurchaseRatingEditor({token,purchase,onSaved}:{token:string;purc
   return <View style={{gap:8}}>
     {!editing?<Button title="تعديل التقييم" variant="light" onPress={()=>{setRating(purchase.rating);setError('');setEditing(true)}} style={{alignSelf:'flex-start'}}/>:<>
       <AText size={11} weight="bold">تقييم العطر الجديد</AText>
-      <Stars rating={rating} onChange={v=>{if(!saving)setRating(v)}} size={28}/>
+      <Stars rating={rating} onChange={v=>{if(!saving)setRating(v)}} size={24}/>
       <View style={{flexDirection:'row-reverse',gap:8,flexWrap:'wrap'}}>
         <Button title="حفظ التقييم" onPress={save} loading={saving} disabled={saving||rating===purchase.rating}/>
         <Button title="إلغاء" variant="outline" disabled={saving} onPress={()=>{setEditing(false);setError('')}}/>

@@ -28,7 +28,7 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
   const [editInfo,setEditInfo]=useState(false);const [infoSaving,setInfoSaving]=useState(false);const [deleting,setDeleting]=useState(false);
   const [deleteTarget,setDeleteTarget]=useState<{id:string;name:string;phone:string}|null>(null);
   const [deleteError,setDeleteError]=useState('');const deleteLock=useRef(false);
-  const [editName,setEditName]=useState('');const [editPhone,setEditPhone]=useState('');const [editPrivateNote,setEditPrivateNote]=useState('');const [infoError,setInfoError]=useState('');const {width}=useWindowDimensions();const wide=width>=1130;
+  const [editName,setEditName]=useState('');const [editPhone,setEditPhone]=useState('');const [editPrivateNote,setEditPrivateNote]=useState('');const [infoError,setInfoError]=useState('');const {width}=useWindowDimensions();const wide=Math.min(1350,width-(width>=820?276:38))>=900;
   useEffect(()=>{let active=true;setCustomer(null);setStats(null);setError('');Promise.all([api.customer(token,id),api.analytics(token,id)])
     .then(([c,a])=>{if(active){setCustomer(c);setStats(a);setEditNotes(c.favoriteNoteIds)}})
     .catch(e=>{if(active)setError(e instanceof Error?e.message:'تعذر تحميل الملف')});return()=>{active=false};},[token,id]);
@@ -66,7 +66,7 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
   };
   return <View style={{gap:16}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-      <View style={{flex:1,minWidth:240}}><ScreenHeading eyebrow="CLIENT / PROFILE" title="ملف العميل" description="سجل المشتريات وتفضيلات الذوق العطري لهذا الزبون." icon="♙"/></View>
+      <View style={{flex:1,minWidth:Math.min(240,Math.max(0,width-52))}}><ScreenHeading eyebrow="CLIENT / PROFILE" title="ملف العميل" description="سجل المشتريات وتفضيلات الذوق العطري لهذا الزبون." icon="♙"/></View>
       <Button title="＋ شراء جديد" onPress={onNewPurchase}/>
     </View>
     <ErrorText message={error}/>
@@ -74,9 +74,9 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
       <View style={{backgroundColor:'#3A2B27',padding:22,borderRadius:19,gap:18}}>
         <View style={{flexDirection:'row-reverse',alignItems:'center',gap:12}}>
           <View style={{width:57,height:57,borderRadius:17,backgroundColor:'#FFFFFF24',alignItems:'center',justifyContent:'center'}}><AText weight="extra" size={22} color={C.white}>{customer.name[0]}</AText></View>
-          <View style={{flex:1,gap:4}}><AText weight="extra" size={20} color={C.white}>{customer.name}</AText><AText size={11} color="#E1C6B6">+{customer.phone} · عميل منذ {arDate(customer.createdAt)}</AText></View>
+          <View style={{flex:1,minWidth:0,gap:4}}><AText weight="extra" size={20} color={C.white}>{customer.name}</AText><AText size={11} color="#E1C6B6">+{customer.phone} · عميل منذ {arDate(customer.createdAt)}</AText></View>
         </View>
-        <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:25}}>
+        <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:width<430?12:25}}>
           <View style={{gap:4,minWidth:95}}><AText color="#D7BEAF" size={10}>عمليات الشراء</AText><AText weight="extra" color={C.white} size={20}>{stats?.operationCount??stats?.purchaseCount??0}</AText></View>
           <View style={{gap:4,minWidth:80}}><AText color="#D7BEAF" size={10}>العطور</AText><AText weight="extra" color={C.white} size={20}>{stats?.purchaseCount??0}</AText></View>
           <View style={{gap:4,minWidth:105}}><AText color="#D7BEAF" size={10}>متوسط التقييم</AText><AText weight="extra" color={C.white} size={19}>{stats?.purchaseCount?stats.averageRating.toFixed(1)+' ★':'—'}</AText></View>
@@ -98,9 +98,9 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
       </Card>
       <Modal visible={deleteTarget!==null&&deleteTarget.id===id} transparent animationType="fade" onRequestClose={cancelDelete} statusBarTranslucent>
         <View style={{flex:1,backgroundColor:'#302724B8',justifyContent:'center',alignItems:'center',padding:20}}>
-          <View accessibilityViewIsModal style={{width:'100%',maxWidth:420,maxHeight:'90%',backgroundColor:C.paper,borderRadius:24,borderColor:C.line,borderWidth:1,overflow:'hidden',elevation:10}}>
+          <View accessibilityViewIsModal style={{width:'100%',maxWidth:420,maxHeight:'90%',minHeight:0,backgroundColor:C.paper,borderRadius:24,borderColor:C.line,borderWidth:1,overflow:'hidden',elevation:10}}>
             <View style={{height:4,backgroundColor:C.error}}/>
-            <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:22,gap:16}}>
+            <ScrollView style={{flexShrink:1,minHeight:0}} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:22,gap:16}}>
               <View style={{alignItems:'center',gap:6}}>
                 <View style={{width:64,height:64,borderRadius:32,backgroundColor:'#F7E5E2',borderWidth:1,borderColor:'#EBD0CB',alignItems:'center',justifyContent:'center'}}>
                   <AText weight="extra" size={30} color={C.error} style={{textAlign:'center',lineHeight:42}}>!</AText>
@@ -132,14 +132,14 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
       <Modal visible={editInfo} transparent animationType="fade" onRequestClose={()=>{if(!infoSaving)setEditInfo(false)}}>
         <View style={{flex:1,backgroundColor:'#0007',justifyContent:'center',alignItems:'center',padding:16}}>
           <View style={{width:'100%',maxWidth:500,maxHeight:'90%',backgroundColor:C.paper,borderRadius:18,padding:18}}>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12}}>
+            <ScrollView style={{flexShrink:1,minHeight:0}} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12}}>
               <SectionHeading title="تعديل معلومات العميل" icon="✎"/>
               <Field label="اسم العميل" value={editName} onChangeText={setEditName}/>
               <Field label="رقم الهاتف مع مفتاح الدولة" value={editPhone} onChangeText={setEditPhone} keyboardType="phone-pad"/>
               <AText weight="bold" size={11}>ملاحظة خاصة</AText>
               <TextInput value={editPrivateNote} onChangeText={setEditPrivateNote} multiline maxLength={2000} style={{minHeight:100,borderColor:C.line,borderWidth:1,borderRadius:12,padding:12,fontFamily:FONT.regular,color:C.ink,textAlign:'right',writingDirection:'rtl',textAlignVertical:'top',backgroundColor:C.white}}/>
               <ErrorText message={infoError}/>
-              <View style={{flexDirection:'row-reverse',gap:8}}><Button title="حفظ التعديلات" loading={infoSaving} onPress={()=>void saveInfo()}/><Button title="إلغاء" disabled={infoSaving} variant="outline" onPress={()=>setEditInfo(false)}/></View>
+              <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:8}}><Button title="حفظ التعديلات" loading={infoSaving} onPress={()=>void saveInfo()}/><Button title="إلغاء" disabled={infoSaving} variant="outline" onPress={()=>setEditInfo(false)}/></View>
             </ScrollView>
           </View>
         </View>
