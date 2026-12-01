@@ -24,7 +24,7 @@ import { WhatsAppScreen } from './src/screens/WhatsApp';
 import { makePdfBase64 } from './src/lib/pdfUpload';
 import { LoginScreen } from './src/screens/Login';
 import { api,ApiError } from './src/lib/api';
-import { Customer,DashboardData,NewPurchaseBatchDto,Page } from './src/lib/types';
+import { Customer,CustomerResolution,DashboardData,NewPurchaseBatchDto,Page } from './src/lib/types';
 import { C } from './src/theme/colors';
 
 
@@ -56,8 +56,9 @@ function Workspace(){
  if(!token)return <LoginScreen/>;
  const openCustomer=(id:string)=>{setCurrentId(id);setPage('profile')};
  const openInsights=(id:string)=>{setCurrentId(id);setPage('insights')};
- const addCustomer=async(name:string,phone:string,favorites:string[],privateNote:string)=>{
-   const newC=await api.createCustomer(token,{name,phone,favoriteNoteIds:favorites,privateNote});
+ const addCustomer=async(name:string,phone:string,favorites:string[],privateNote:string,resolution?:CustomerResolution)=>{
+   const input={name,phone,favoriteNoteIds:favorites,privateNote};
+   const newC=resolution?await api.resolveCustomer(token,{...input,...resolution}):await api.createCustomer(token,input);
    await refresh();setCurrentId(newC.id);setPage('profile');
  };
  const savePurchase=async(dto:NewPurchaseBatchDto)=>{
