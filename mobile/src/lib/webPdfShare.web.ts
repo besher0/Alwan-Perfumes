@@ -15,8 +15,11 @@ export async function renderPdf(html:string):Promise<Blob>{
  const frame=document.createElement('iframe');
  frame.setAttribute('aria-hidden','true');
  frame.setAttribute('sandbox','allow-same-origin');
- Object.assign(frame.style,{position:'fixed',left:'-10000px',top:'0',width:'794px',height:'1123px',border:'0',pointerEvents:'none'});
- document.body.appendChild(frame);
+ const host=document.createElement('div');
+ host.setAttribute('aria-hidden','true');
+ Object.assign(host.style,{position:'fixed',inset:'0 auto auto 0',width:'0',height:'0',overflow:'hidden',contain:'strict',pointerEvents:'none',direction:'ltr'});
+ Object.assign(frame.style,{position:'absolute',left:'0',top:'0',width:'794px',height:'1123px',border:'0',pointerEvents:'none'});
+ host.appendChild(frame);document.body.appendChild(host);
  try{
   const doc=frame.contentDocument;if(!doc)throw new Error('تعذر تجهيز التقرير');
   doc.open();doc.write(html);doc.close();
@@ -32,6 +35,7 @@ export async function renderPdf(html:string):Promise<Blob>{
   const pages:HTMLElement[]=[];
   let page:HTMLElement,content:HTMLElement;
   function nextPage(){
+   if(pages.length)pages[pages.length-1]!.remove();
    page=doc!.createElement('div');page.className='pdf-page';
    page.appendChild(mark.cloneNode(true));
    content=doc!.createElement('div');content.className='pdf-content';page.appendChild(content);
@@ -47,22 +51,29 @@ export async function renderPdf(html:string):Promise<Blob>{
    else if(content!.scrollHeight>1033&&before>0){block.remove();nextPage();content!.appendChild(block)}
    if(content!.scrollHeight>1033)throw new Error('أحد أقسام التقرير أطول من صفحة A4؛ تعذر تصديره دون قص المحتوى.');
   }
-  await doc.fonts.ready;
-  await Promise.all(Array.from(doc.images).map(img=>img.decode().catch(()=>{})));
+  pages[pages.length-1]?.remove();
   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
   for(let i=0;i<pages.length;i++){
-   const canvas=await canvasRender(pages[i]!,{scale:1.75,backgroundColor:'#F7F2EE',width:794,height:1123,windowWidth:794,windowHeight:1123,logging:false});
-   if(i)pdf.addPage();pdf.addImage(canvas.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
-   canvas.width=0;canvas.height=0;
+   const current=pages[i]!;doc.body.appendChild(current);
+   try{
+    await doc.fonts.ready;
+    await Promise.all(Array.from(current.querySelectorAll('img')).map(img=>img.decode().catch(()=>{})));
+    const canvas=await canvasRender(current,{scale:1.25,backgroundColor:'#F7F2EE',width:794,height:1123,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0,logging:false,removeContainer:true});
+    try{if(i)pdf.addPage();pdf.addImage(canvas.toDataURL('image/jpeg',.88),'JPEG',0,0,210,297)}finally{canvas.width=0;canvas.height=0;}
+   }finally{current.remove()}
+   await new Promise<void>(resolve=>window.setTimeout(resolve,0));
   }
   return pdf.output('blob');
- }finally{frame.remove()}
+ }finally{host.remove()}
 }
-export async function downloadPdfAndOpenChat(html:string,phone:string,caption:string,target:PdfChatWindow|null){
+export async function downloadPdf(html:string){
  const pdf=await renderPdf(html);
  const url=URL.createObjectURL(pdf);
  const link=document.createElement('a');link.href=url;link.download='Elwan-Perfumes-'+new Date().toISOString().slice(0,10)+'.pdf';
  document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+export async function downloadPdfAndOpenChat(html:string,phone:string,caption:string,target:PdfChatWindow|null){
+ await downloadPdf(html);
  const chat='https://wa.me/'+encodeURIComponent(phone)+'?text='+encodeURIComponent(caption);
- if(target&&!target.closed){target.location.replace(chat)}else{window.location.assign(chat)}
+ if(target&&!target.closed){target.location.replace(chat)}
 }
