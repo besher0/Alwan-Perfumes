@@ -6,7 +6,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://alwan-perfumes-api.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://elwan-perfumes-backend.duckdns.org/api"
       }
     },
     "production": {}
