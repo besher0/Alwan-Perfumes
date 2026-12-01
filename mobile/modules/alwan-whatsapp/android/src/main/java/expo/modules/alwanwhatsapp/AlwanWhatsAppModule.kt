@@ -43,20 +43,14 @@ class AlwanWhatsAppModule : Module() {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
 
-      // Prefer personal WhatsApp. If it is unavailable, try Business.
-      // Never silently fall back to a general share picker.
-      var launched = false
-      for (target in listOf("com.whatsapp", "com.whatsapp.w4b")) {
-        try {
-          activity.startActivity(Intent(send).setPackage(target))
-          launched = true
-          break
-        } catch (_: ActivityNotFoundException) {
-          // Try the other WhatsApp package.
-        }
-      }
-      if (!launched) {
-        throw IllegalStateException("لم يتم العثور على واتساب أو واتساب للأعمال على الجهاز.")
+      // This shop uses WhatsApp Business exclusively. Do not select personal
+      // WhatsApp or a generic Android chooser. The recipient hint is still
+      // best effort and Business may display its own recipient selector.
+      send.setPackage("com.whatsapp.w4b")
+      try {
+        activity.startActivity(send)
+      } catch (_: ActivityNotFoundException) {
+        throw IllegalStateException("لم يتم العثور على واتساب للأعمال على الجهاز. تأكد من تثبيت WhatsApp Business.")
       }
     }
   }
