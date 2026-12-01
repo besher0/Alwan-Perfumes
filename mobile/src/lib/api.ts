@@ -97,7 +97,13 @@ async function sendWhatsAppPdf(token:string,id:string,pdf:string){
 }
 
 export const api={
-  whatsappStatus:(token:string)=>request<WhatsAppStatus>('/whatsapp/status',token),
+  whatsappStatus:async(token:string)=>{
+    let status:WhatsAppStatus;
+    try{status=await request<WhatsAppStatus>('/whatsapp/status',token)}
+    catch(e){if(e instanceof ApiError&&e.status===404)throw new ApiError(404,'مسار خدمة واتساب غير موجود في الباك إند الحالي. تأكد من تحديث الباك إند وعنوان API.');throw e}
+    if(!status||typeof status.state!=='string')throw new ApiError(200,'استجابة خدمة واتساب غير صالحة. تأكد من عنوان API وتحديث الباك إند.');
+    return status;
+  },
   sendWhatsAppPdf,
   login:(username:string,password:string)=>request<{accessToken:string;owner:{id:string;username:string}}>('/auth/login',undefined,'POST',{username,password}),
   notes:(token:string)=>request<Note[]>('/notes',token),
