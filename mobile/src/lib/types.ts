@@ -1,4 +1,4 @@
-export type Page = 'dashboard'|'customers'|'purchases'|'newPurchase'|'profile'|'insights';
+export type Page = 'dashboard'|'customers'|'purchases'|'newPurchase'|'profile'|'insights'|'whatsapp';
 export type NoteId = 'wood'|'citrus'|'musk'|'oud'|'vanilla'|'jasmine'|'lavender'|'white-flowers'|'amber'|'leather'|'bergamot'|'patchouli'|'saffron'|'cardamom'|'pear'|'tonka'|'sandalwood'|'caramel'|'coconut'|'rose'|'frankincense'|'incense'|'vetiver'|'tobacco'|'green-apple'|'cinnamon'|'spices'|'moss'|'cashmere'|'orange'|'white-musk'|'cedarwood'|'aquatic'|'bitter-almond'|'cherry'|'coffee'|'black-tea'|'sage'|'fruity';
 export type Note = { id:string; nameAr:string; sortOrder:number };
 export type PageResult<T> = {items:T[];total:number;page:number;pageSize:number;totalPages:number};

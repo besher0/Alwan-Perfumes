@@ -1,0 +1,16 @@
+{
+  "name": "elwan-whatsapp-worker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs",
+    "check": "node --check server.cjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "whatsapp-web.js": "1.34.8",
+    "qrcode": "1.5.4"
+  }
+}

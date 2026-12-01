@@ -8,7 +8,7 @@ export function openPdfChatWindow():PdfChatWindow|null{
  if(target){target.opener=null;target.document.title='علوان للعطور';target.document.body.textContent='جاري تجهيز ملف PDF...';target.document.body.dir='rtl';}
  return target;
 }
-async function renderPdf(html:string):Promise<Blob>{
+export async function renderPdf(html:string):Promise<Blob>{
  const {default:html2canvas}=require('html2canvas') as {default:CanvasRenderer};
  const {jsPDF}=require('jspdf') as {jsPDF:new(options:Record<string,unknown>)=>PdfDocument};
  const canvasRender=html2canvas||require('html2canvas') as CanvasRenderer;

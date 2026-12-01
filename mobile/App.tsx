@@ -11,13 +11,15 @@ import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
 import { Layout } from './src/components/Layout';
 import { BackgroundMusic } from './src/components/BackgroundMusic';
-import { Button,ErrorText } from './src/components/UI';
+import { Button,ErrorText,AText,Card } from './src/components/UI';
 import { DashboardScreen } from './src/screens/Dashboard';
 import { CustomersScreen } from './src/screens/Customers';
 import { PurchasesScreen } from './src/screens/Purchases';
 import { NewPurchaseScreen } from './src/screens/NewPurchase';
 import { ProfileScreen } from './src/screens/Profile';
 import { InsightsScreen } from './src/screens/Insights';
+import { WhatsAppScreen } from './src/screens/WhatsApp';
+import { makePdfBase64 } from './src/lib/pdfUpload';
 import { LoginScreen } from './src/screens/Login';
 import { api,ApiError } from './src/lib/api';
 import { Customer,DashboardData,NewPurchaseBatchDto,Page } from './src/lib/types';
@@ -30,6 +32,8 @@ function Workspace(){
  const [dashboard,setDashboard]=useState<DashboardData|null>(null);
  const [error,setError]=useState('');const [loading,setLoading]=useState(false);
  const [webShare,setWebShare]=useState<WebShareData|null>(null);
+ const [shareNotice,setShareNotice]=useState('');
+ const [manualCustomer,setManualCustomer]=useState('');
  const shareLock=useRef(false);const [sharing,setSharing]=useState<'pdf'|'text'|null>(null);
  const refresh=useCallback(async()=>{
    if(!token)return;
@@ -43,7 +47,8 @@ function Workspace(){
    }finally{setLoading(false)}
  },[token,logout]);
  useEffect(()=>{void refresh()},[refresh]);
- useEffect(()=>{if(!token)setWebShare(null)},[token]);
+ useEffect(()=>{if(!token){setWebShare(null);setShareNotice('');setManualCustomer('')}},[token]);
+ useEffect(()=>{setShareNotice('');setManualCustomer('')},[page,currentId]);
  if(!ready)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:C.background}}><ActivityIndicator color={C.gold}/></View>;
  if(!token)return <LoginScreen/>;
  const openCustomer=(id:string)=>{setCurrentId(id);setPage('profile')};
@@ -66,7 +71,7 @@ function Workspace(){
   if(Platform.OS==='web'){setWebShare({kind:'text',phone:normalizeWhatsAppPhone(share.phone),url});return;}
   await Linking.openURL(url);
  });
- const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
+ const manualPdf=(customerId:string)=>withShare('pdf',async()=>{
   const target=Platform.OS==='web'?openPdfChatWindow():null;
   try{
     const share=await api.share(token,customerId);
@@ -77,6 +82,17 @@ function Workspace(){
     await sharePdfToWhatsApp(file.uri,phone,PDF_CAPTION);
   }catch(e){target?.close();throw e}
  });
+ const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
+  setShareNotice('');setManualCustomer('');
+  let status;
+  try{status=await api.whatsappStatus(token)}catch{setManualCustomer(customerId);throw new Error('خدمة واتساب غير متاحة. افتح صفحة ربط واتساب أو استخدم المشاركة اليدوية.')}
+  if(status.state!=='ready'){setManualCustomer(customerId);throw new Error('واتساب غير متصل. افتح صفحة ربط واتساب أو استخدم المشاركة اليدوية.')}
+  const share=await api.share(token,customerId);
+  const html=await buildSummaryPdfHtml(share);
+  const pdf=await makePdfBase64(html);
+  await api.sendWhatsAppPdf(token,customerId,pdf);
+  setShareNotice('تم إرسال التقرير إلى واتساب. تحقق من المحادثة إذا أردت تأكيد وصوله للعميل.');
+ });
  const savePurchaseAndShare=async(dto:NewPurchaseBatchDto)=>{
   const p=await api.createPurchaseBatch(token,dto);await refresh();openCustomer(p.customerId);
   try{await shareText(p.customerId)}catch(e){const message='انحفظت عملية الشراء، لكن تعذر فتح المشاركة: '+(e instanceof Error?e.message:'');if(Platform.OS==='web')setError(message);else Alert.alert('تم حفظ العملية',message)}
@@ -85,6 +101,9 @@ function Workspace(){
   <BackgroundMusic/>
   {Platform.OS==='web'&&webShare?<WebShareDialog data={webShare} onClose={()=>setWebShare(null)}/>:null}
   <StatusBar style="dark"/>
+  {shareNotice?<Card><AText color="#176B46" weight="bold">{shareNotice}</AText></Card>:null}
+  {manualCustomer?<Card style={{gap:8}}><Button title="ربط واتساب" onPress={()=>setPage('whatsapp')}/><Button title="مشاركة PDF يدوياً" disabled={sharing!==null} variant="outline" onPress={()=>{const id=manualCustomer;void manualPdf(id).catch(e=>setError(e instanceof Error?e.message:'تعذر مشاركة الملف'))}}/></Card>:null}
+  {page==='whatsapp'?<WhatsAppScreen token={token}/>:null}
   {error?<View style={{marginBottom:13,gap:7}}><ErrorText message={error}/><Button title="إعادة المحاولة" onPress={()=>{void refresh()}} variant="outline"/></View>:null}
   {page==='dashboard'?<DashboardScreen data={dashboard} customers={customers} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer} onPurchases={()=>setPage('purchases')} onInsights={openInsights}/>:null}
   {page==='customers'?<CustomersScreen token={token} onAdd={addCustomer} onOpen={openCustomer}/>:null}
