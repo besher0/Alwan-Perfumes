@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, ImageBackground, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { C } from '../theme/colors';
@@ -28,10 +28,10 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
       <AText size={19} color={active(item.key)?'#F4D6A6':'#E2CFC0'}>{item.symbol}</AText>
       <AText size={11} weight="bold" color={C.white}>{item.label}</AText>
     </Pressable>)}</>;
-  return <SafeAreaView style={{flex:1,backgroundColor:C.background}} edges={['top','bottom','left','right']}>
+  return <SafeAreaView style={{flex:1,minHeight:0,minWidth:0,overflow:'hidden',backgroundColor:C.background}} edges={['top','bottom','left','right']}>
     <StatusBar style="dark" />
-    <View style={{flex:1,flexDirection:'row-reverse'}}>
-      {tablet?<View style={{width:226,backgroundColor:C.sidebar,paddingHorizontal:17,paddingTop:28,paddingBottom:17,overflow:'hidden'}}>
+    <View style={{flex:1,minHeight:0,minWidth:0,overflow:'hidden',flexDirection:'row-reverse'}}>
+      {tablet?<View style={{width:226,flexShrink:0,backgroundColor:C.sidebar,paddingHorizontal:17,paddingTop:28,paddingBottom:17,overflow:'hidden'}}>
         <View pointerEvents="none" style={{position:'absolute',width:250,height:250,borderRadius:125,borderWidth:1,borderColor:'#B58B6539',bottom:-110,right:-80}}/>
         <View pointerEvents="none" style={{position:'absolute',width:190,height:190,borderRadius:95,borderWidth:1,borderColor:'#B58B6525',bottom:-82,right:-45}}/>
         <View style={{flexDirection:'row-reverse',alignItems:'center',gap:10,paddingBottom:26,marginBottom:22,borderBottomWidth:1,borderBottomColor:'#FFFFFF20'}}>
@@ -46,12 +46,10 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
         <AText color="#D2B9A7" size={9} style={{marginBottom:11}}>بوتيك علوان للعطور</AText>
         <Button title="تسجيل الخروج" onPress={onLogout} variant="outline" style={{backgroundColor:'#58443D',borderColor:'#856B5F'}}/>
       </View>:null}
-      <ImageBackground
-        source={width>height?require('../assets/floral/login-landscape.jpg'):require('../assets/floral/login-portrait.jpg')}
-        style={{flex:1,minWidth:0,minHeight:0,backgroundColor:C.background}}
-        imageStyle={{opacity:0.25}}
-        resizeMode="cover"
-      >
+      <View style={{flex:1,minWidth:0,minHeight:0,overflow:'hidden',backgroundColor:C.background}}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+          <Image source={width>height?require('../assets/floral/login-landscape.jpg'):require('../assets/floral/login-portrait.jpg')} style={{width:'100%',height:'100%',opacity:0.25}} resizeMode="cover" accessible={false}/>
+        </View>
         {!tablet?<View style={{backgroundColor:C.sidebar,paddingTop:12,paddingBottom:8,paddingHorizontal:13}}>
           <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',marginBottom:9}}>
             <View style={{flexDirection:'row-reverse',alignItems:'center',gap:8}}>
@@ -66,7 +64,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
             </Pressable>)}
           </View>
         </View>:null}
-        <ScrollView style={{flex:1,minHeight:0,minWidth:0}} contentContainerStyle={{flexGrow:1,paddingHorizontal:tablet?25:narrow?13:19,paddingTop:tablet?20:14,paddingBottom:45}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView style={{flex:1,minHeight:0,minWidth:0,width:'100%'}} contentContainerStyle={{flexGrow:1,paddingHorizontal:tablet?25:narrow?13:19,paddingTop:tablet?20:14,paddingBottom:45}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={{width:'100%',maxWidth:1350,minWidth:0,alignSelf:'center',gap:narrow?14:20}}>
             <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10,minHeight:30}}>
               <View style={{flexDirection:'row-reverse',gap:8,alignItems:'center',flexShrink:1}}>
@@ -78,7 +76,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
             {children}
           </View>
         </ScrollView>
-      </ImageBackground>
+      </View>
     </View>
   </SafeAreaView>;
 }
