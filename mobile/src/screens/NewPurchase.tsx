@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Pressable,View,useWindowDimensions} from 'react-native';
-import {AText,Button,Card,ErrorText,Field,ScreenHeading,SectionHeading,Stars} from '../components/UI';
+import {Pressable,View} from 'react-native';
+import {AText,Button,Card,ErrorText,Field,ScreenHeading,SectionHeading,Stars,useWorkspaceWidth} from '../components/UI';
 import {NotePicker} from '../components/NotePicker';
 import {api} from '../lib/api';
 import {today} from '../lib/notes';
@@ -12,7 +12,7 @@ type Draft=PurchaseItemInput&{key:number};
 const blank=(key:number):Draft=>({key,perfumeName:'',rating:5,noteIds:[],primaryNoteId:''});
 const newOperationId=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.floor(Math.random()*16);return (c==='x'?r:(r&3)|8).toString(16)});
 export function NewPurchaseScreen({token,initialCustomerId,onCreateCustomer,onSave,onSaveAndShare}:Props){
-  const {width}=useWindowDimensions();
+  const width=useWorkspaceWidth();
   const [search,setSearch]=useState('');const [results,setResults]=useState<Customer[]>([]);
   const [selected,setSelected]=useState<Customer|null>(null);const [searching,setSearching]=useState(false);const [searchError,setSearchError]=useState('');
   const [date,setDate]=useState(today());const [items,setItems]=useState<Draft[]>([blank(1)]);const nextKey=useRef(2);
