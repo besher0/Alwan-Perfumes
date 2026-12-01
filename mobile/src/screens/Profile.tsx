@@ -1,12 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react';
-import { Modal,ScrollView,TextInput,View,useWindowDimensions } from 'react-native';
+import { Modal,ScrollView,TextInput,View } from 'react-native';
 import { api } from '../lib/api';
 import { NotePicker } from '../components/NotePicker';
 import { PurchaseRatingEditor } from '../components/PurchaseRatingEditor';
 import { Customer,CustomerAnalytics,NoteStat,Purchase } from '../lib/types';
 import { arDate,noteLabel } from '../lib/notes';
 import { C,FONT } from '../theme/colors';
-import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,NoteArtwork,ScreenHeading,SectionHeading,Stars } from '../components/UI';
+import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,NoteArtwork,ScreenHeading,SectionHeading,Stars,useWorkspaceWidth } from '../components/UI';
 
 function TasteBars({rows}:{rows:NoteStat[]}){
   return <View style={{gap:15}}>
@@ -28,7 +28,7 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
   const [editInfo,setEditInfo]=useState(false);const [infoSaving,setInfoSaving]=useState(false);const [deleting,setDeleting]=useState(false);
   const [deleteTarget,setDeleteTarget]=useState<{id:string;name:string;phone:string}|null>(null);
   const [deleteError,setDeleteError]=useState('');const deleteLock=useRef(false);
-  const [editName,setEditName]=useState('');const [editPhone,setEditPhone]=useState('');const [editPrivateNote,setEditPrivateNote]=useState('');const [infoError,setInfoError]=useState('');const {width}=useWindowDimensions();const wide=width>=1130;
+  const [editName,setEditName]=useState('');const [editPhone,setEditPhone]=useState('');const [editPrivateNote,setEditPrivateNote]=useState('');const [infoError,setInfoError]=useState('');const width=useWorkspaceWidth();const wide=width>=900;
   useEffect(()=>{let active=true;setCustomer(null);setStats(null);setError('');Promise.all([api.customer(token,id),api.analytics(token,id)])
     .then(([c,a])=>{if(active){setCustomer(c);setStats(a);setEditNotes(c.favoriteNoteIds)}})
     .catch(e=>{if(active)setError(e instanceof Error?e.message:'تعذر تحميل الملف')});return()=>{active=false};},[token,id]);
@@ -66,12 +66,12 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
   };
   return <View style={{gap:16}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-      <View style={{flex:1,minWidth:240}}><ScreenHeading eyebrow="CLIENT / PROFILE" title="ملف العميل" description="سجل المشتريات وتفضيلات الذوق العطري لهذا الزبون." icon="♙"/></View>
+      <View style={{flex:1,minWidth:Math.min(240,width)}}><ScreenHeading eyebrow="CLIENT / PROFILE" title="ملف العميل" description="سجل المشتريات وتفضيلات الذوق العطري لهذا الزبون." icon="♙"/></View>
       <Button title="＋ شراء جديد" onPress={onNewPurchase}/>
     </View>
     <ErrorText message={error}/>
     {!customer?<Card><Empty text="جاري تحميل ملف العميل..."/></Card>:<>
-      <View style={{backgroundColor:'#3A2B27',padding:22,borderRadius:19,gap:18}}>
+      <View style={{backgroundColor:'#3A2B27',padding:width<360?15:22,borderRadius:19,gap:18}}>
         <View style={{flexDirection:'row-reverse',alignItems:'center',gap:12}}>
           <View style={{width:57,height:57,borderRadius:17,backgroundColor:'#FFFFFF24',alignItems:'center',justifyContent:'center'}}><AText weight="extra" size={22} color={C.white}>{customer.name[0]}</AText></View>
           <View style={{flex:1,gap:4}}><AText weight="extra" size={20} color={C.white}>{customer.name}</AText><AText size={11} color="#E1C6B6">+{customer.phone} · عميل منذ {arDate(customer.createdAt)}</AText></View>
@@ -139,7 +139,7 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
               <AText weight="bold" size={11}>ملاحظة خاصة</AText>
               <TextInput value={editPrivateNote} onChangeText={setEditPrivateNote} multiline maxLength={2000} style={{minHeight:100,borderColor:C.line,borderWidth:1,borderRadius:12,padding:12,fontFamily:FONT.regular,color:C.ink,textAlign:'right',writingDirection:'rtl',textAlignVertical:'top',backgroundColor:C.white}}/>
               <ErrorText message={infoError}/>
-              <View style={{flexDirection:'row-reverse',gap:8}}><Button title="حفظ التعديلات" loading={infoSaving} onPress={()=>void saveInfo()}/><Button title="إلغاء" disabled={infoSaving} variant="outline" onPress={()=>setEditInfo(false)}/></View>
+              <View style={{flexDirection:'row-reverse',gap:8,flexWrap:'wrap'}}><Button title="حفظ التعديلات" loading={infoSaving} onPress={()=>void saveInfo()}/><Button title="إلغاء" disabled={infoSaving} variant="outline" onPress={()=>setEditInfo(false)}/></View>
             </ScrollView>
           </View>
         </View>
