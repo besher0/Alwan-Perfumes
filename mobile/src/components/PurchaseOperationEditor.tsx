@@ -12,6 +12,7 @@ export function PurchaseOperationEditor({token,purchase,onChanged}:Props){
   const [visible,setVisible]=useState(false);
   const [items,setItems]=useState<Draft[]>([]);
   const [date,setDate]=useState('');
+  const [revision,setRevision]=useState('');
   const [customer,setCustomer]=useState('');
   const [busy,setBusy]=useState<'load'|'save'|'delete'|null>(null);
   const [error,setError]=useState('');
@@ -25,7 +26,10 @@ export function PurchaseOperationEditor({token,purchase,onChanged}:Props){
     if(lock.current)return;
     lock.current=true;setVisible(true);setBusy('load');setError('');setItems([]);setConfirmDelete(false);setPicking(null);
     try{
-      const rows=await api.purchaseOperation(token,operationId);
+      const result=await api.purchaseOperation(token,operationId);
+      const rows=result?.items;
+      if(typeof result?.revision!=='string')throw new Error('استجابة العملية غير صالحة. يرجى تحديث الخادم.');
+      setRevision(result.revision);
       if(!Array.isArray(rows)||!rows.length)throw new Error('عملية الشراء غير موجودة');
       setItems(rows.map(p=>({id:p.id,key:next.current++,perfumeName:p.perfumeName,rating:p.rating,primaryNoteId:p.primaryNoteId,noteIds:[...p.noteIds]})));
       setDate(rows[0]!.purchasedAt);setCustomer(rows[0]!.customer?.name||purchase.customer?.name||'العميل');
@@ -49,7 +53,7 @@ export function PurchaseOperationEditor({token,purchase,onChanged}:Props){
       if(!item.noteIds.includes(item.primaryNoteId)){setError('حدد النوتات والنوتة الرئيسية للعطر رقم '+(index+1));return}
     }
     lock.current=true;setBusy('save');
-    try{await api.editPurchaseOperation(token,operationId,{purchasedAt:date,items:payload});setVisible(false)}
+    try{await api.editPurchaseOperation(token,operationId,{revision,purchasedAt:date,items:payload});setVisible(false)}
     catch(e){setError(e instanceof Error?e.message:'تعذر حفظ العملية');return}
     finally{lock.current=false;setBusy(null)}
     await onChanged();
@@ -57,7 +61,7 @@ export function PurchaseOperationEditor({token,purchase,onChanged}:Props){
   const remove=async()=>{
     if(lock.current||!confirmDelete)return;
     lock.current=true;setBusy('delete');setError('');
-    try{await api.deletePurchaseOperation(token,operationId);setVisible(false)}
+    try{await api.deletePurchaseOperation(token,operationId,revision);setVisible(false)}
     catch(e){setError(e instanceof Error?e.message:'تعذر حذف العملية');return}
     finally{lock.current=false;setBusy(null)}
     await onChanged();
