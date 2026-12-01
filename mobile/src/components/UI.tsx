@@ -20,7 +20,8 @@ export function Button({title,onPress,variant='gold',disabled=false,loading=fals
   const fg=variant==='gold'||variant==='danger'?C.white:C.goldDeep;
   return <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled||loading} onPress={onPress}
     style={({pressed})=>[{minWidth:0,maxWidth:'100%',flexShrink:1,minHeight:46,borderRadius:13,paddingHorizontal:width<430?12:18,paddingVertical:10,backgroundColor:bg,borderColor:variant==='outline'?C.goldLight:bg,borderWidth:1,alignItems:'center',justifyContent:'center',opacity:disabled ? 0.55 : pressed ? 0.75 : 1},style]}>
-      {loading?<ActivityIndicator color={fg}/>:<AText color={fg} weight="bold" size={12} style={{textAlign:'center'}}>{title}</AText>}
+      <AText color={fg} weight="bold" size={12} style={{textAlign:'center',opacity:loading?0:1}}>{title}</AText>
+      {loading?<View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={fg}/></View>:null}
   </Pressable>;
 }
 
