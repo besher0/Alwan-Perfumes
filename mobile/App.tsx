@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { WebShareDialog,WebShareData } from './src/components/WebShareDialog';
 import { downloadPdf } from './src/lib/webPdfShare';
 import { buildSummaryPdfHtml } from './src/lib/pdfReport';
-import { normalizeWhatsAppPhone,PDF_CAPTION } from './src/lib/whatsapp';
+import { normalizeWhatsAppPhone } from './src/lib/whatsapp';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
 import { Layout } from './src/components/Layout';
