@@ -1,12 +1,12 @@
 import React from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
-import { AText, Button, Card, Empty, NoteTag, ScreenHeading, SectionHeading, Stars } from '../components/UI';
+import { Pressable, View } from 'react-native';
+import { AText, Button, Card, Empty, NoteTag, ScreenHeading, SectionHeading, Stars,useWorkspaceWidth } from '../components/UI';
 import { C } from '../theme/colors';
 import { arDate, noteLabel } from '../lib/notes';
 import { Customer, DashboardData } from '../lib/types';
 
 function Metric({title,value,description,icon}:{title:string;value:string|number;description:string;icon:string}){
-  return <Card style={{flexGrow:1,flexBasis:160,minHeight:122,gap:5,padding:17}}>
+  return <Card style={{flexGrow:1,flexBasis:145,minWidth:0,minHeight:122,gap:5,padding:17}}>
     <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center'}}>
       <AText color={C.muted} size={10}>{title}</AText>
       <View style={{width:34,height:34,borderRadius:10,alignItems:'center',justifyContent:'center',backgroundColor:'#F4E9DE'}}><AText color={C.gold} size={18}>{icon}</AText></View>
@@ -19,7 +19,7 @@ function Metric({title,value,description,icon}:{title:string;value:string|number
 export function DashboardScreen({data,customers,onAdd,onCustomer,onPurchases,onInsights}:{
   data:DashboardData|null;customers:Customer[];onAdd:()=>void;onCustomer:(id:string)=>void;onPurchases:()=>void;onInsights:(id:string)=>void;
 }){
-  const {width}=useWindowDimensions();const wide=width>=1050;const table=width>=760;
+  const width=useWorkspaceWidth();const wide=width>=950;const table=wide?(width-15)*1.15/2.15>=570:width>=610;
   const spotlight=customers[0];
   const recent=data?.recentPurchases||[];
   return <View style={{gap:17}}>
@@ -55,7 +55,7 @@ export function DashboardScreen({data,customers,onAdd,onCustomer,onPurchases,onI
               <AText style={{flex:1}} size={9} color={C.muted}>{arDate(p.purchasedAt)}</AText>
               <View style={{flex:1}}><Stars rating={p.rating} size={11}/></View>
             </View>:<>
-              <View style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:8}}><AText weight="bold" size={12}>{p.perfumeName}</AText><Stars rating={p.rating} size={13}/></View>
+              <View style={{flexDirection:'row-reverse',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><AText weight="bold" size={12}>{p.perfumeName}</AText><Stars rating={p.rating} size={13}/></View>
               <AText color={C.muted} size={10}>{p.customer?.name||'زبون'} · {arDate(p.purchasedAt)} · {noteLabel(p.primaryNoteId)}</AText>
             </>}
           </Pressable>)}
