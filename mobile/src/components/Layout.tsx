@@ -11,8 +11,9 @@ const NAV:{key:Page;label:string;symbol:string}[]=[
   {key:'customers',label:'العملاء',symbol:'♙'},
   {key:'purchases',label:'المشتريات',symbol:'▤'},
   {key:'insights',label:'تحليلات الذوق',symbol:'▥'},
+  {key:'whatsapp',label:'ربط واتساب',symbol:'↗'},
 ];
-const pageName=(page:Page)=>page==='dashboard'?'الرئيسية':page==='customers'?'العملاء':page==='purchases'?'المشتريات':page==='newPurchase'?'شراء جديد':page==='profile'?'ملف العميل':'تحليلات الذوق';
+const pageName=(page:Page)=>page==='dashboard'?'الرئيسية':page==='customers'?'العملاء':page==='purchases'?'المشتريات':page==='newPurchase'?'شراء جديد':page==='profile'?'ملف العميل':page==='whatsapp'?'ربط واتساب':'تحليلات الذوق';
 
 export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
   page:Page;onChange:(s:Page)=>void;onLogout:()=>void;children:React.ReactNode;refreshing?:boolean;onRefresh?:()=>void;
