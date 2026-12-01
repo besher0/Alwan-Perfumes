@@ -1,0 +1,25 @@
+[Unit]
+Description=Elwan WhatsApp Business linked-device worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=elwan-wa
+Group=elwan-wa
+WorkingDirectory=/srv/apps/elwan/whatsapp-worker
+EnvironmentFile=/etc/elwan-whatsapp.env
+Environment=HOME=/var/lib/elwan-whatsapp
+Environment=WHATSAPP_SESSION_DIR=/var/lib/elwan-whatsapp/session
+Environment=CHROMIUM_PATH=/usr/bin/chromium
+StateDirectory=elwan-whatsapp
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/env node server.cjs
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=15
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
