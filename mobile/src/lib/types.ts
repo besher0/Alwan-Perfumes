@@ -16,3 +16,7 @@ export type PurchaseItemInput = {perfumeName:string; rating:number; primaryNoteI
 export type NewPurchaseBatchDto = {customerId:string;operationId:string;purchasedAt:string;items:PurchaseItemInput[];favoriteNoteIds?:string[]};
 export type ShareReport = {customerName:string;operationCount:number;perfumeCount:number;averageRating:number;purchases:{operationId:string;perfumeName:string;purchasedAt:string;rating:number;primaryNote:string;notes:string[]}[];favorites:string[];mostLiked:NoteStat[];mostPurchased:NoteStat[]};
 export type CustomerShare = {phone:string;message:string;report?:ShareReport};
+
+export type ArchivedCustomer={id:string;name:string;phone:string;deletedAt:string;purchaseCount:number};
+export type CustomerResolution={archivedId:string;deletedAt:string;action:'restore'|'replace'};
+export type EditPurchaseOperation={purchasedAt:string;items:(PurchaseItemInput&{id?:string})[]};
