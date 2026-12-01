@@ -1,12 +1,13 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import { ActivityIndicator,Alert,Linking,Platform,View } from 'react-native';
+import { ActivityIndicator,Alert,Linking,Modal,Platform,View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { WebShareDialog,WebShareData } from './src/components/WebShareDialog';
-import { openPdfChatWindow,downloadPdfAndOpenChat } from './src/lib/webPdfShare';
+import { downloadPdf } from './src/lib/webPdfShare';
 import { buildSummaryPdfHtml } from './src/lib/pdfReport';
-import { sharePdfToWhatsApp,normalizeWhatsAppPhone,PDF_CAPTION } from './src/lib/whatsapp';
+import { normalizeWhatsAppPhone,PDF_CAPTION } from './src/lib/whatsapp';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
 import { Layout } from './src/components/Layout';
@@ -34,6 +35,7 @@ function Workspace(){
  const [webShare,setWebShare]=useState<WebShareData|null>(null);
  const [shareNotice,setShareNotice]=useState('');
  const [manualCustomer,setManualCustomer]=useState('');
+ const [shareError,setShareError]=useState('');
  const shareLock=useRef(false);const [sharing,setSharing]=useState<'pdf'|'text'|null>(null);
  const refresh=useCallback(async()=>{
    if(!token)return;
@@ -48,7 +50,7 @@ function Workspace(){
  },[token,logout]);
  useEffect(()=>{void refresh()},[refresh]);
  useEffect(()=>{if(!token){setWebShare(null);setShareNotice('');setManualCustomer('')}},[token]);
- useEffect(()=>{setShareNotice('');setManualCustomer('')},[page,currentId]);
+ useEffect(()=>{setShareNotice('');setManualCustomer('');setShareError('')},[page,currentId]);
  if(!ready)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:C.background}}><ActivityIndicator color={C.gold}/></View>;
  if(!token)return <LoginScreen/>;
  const openCustomer=(id:string)=>{setCurrentId(id);setPage('profile')};
@@ -72,21 +74,25 @@ function Workspace(){
   await Linking.openURL(url);
  });
  const manualPdf=(customerId:string)=>withShare('pdf',async()=>{
-  const target=Platform.OS==='web'?openPdfChatWindow():null;
-  try{
-    const share=await api.share(token,customerId);
-    const phone=normalizeWhatsAppPhone(share.phone);
-    const html=await buildSummaryPdfHtml(share);
-    if(Platform.OS==='web'){await downloadPdfAndOpenChat(html,phone,PDF_CAPTION,target);return;}
-    const file=await Print.printToFileAsync({html});
-    await sharePdfToWhatsApp(file.uri,phone,PDF_CAPTION);
-  }catch(e){target?.close();throw e}
+  setShareError('');
+  const share=await api.share(token,customerId);
+  const html=await buildSummaryPdfHtml(share);
+  if(Platform.OS==='web'){
+   await downloadPdf(html);
+   setShareNotice('تم تجهيز وتنزيل PDF. يمكنك إرفاقه يدوياً في واتساب.');
+   setManualCustomer('');
+   return;
+  }
+  if(!await Sharing.isAvailableAsync())throw new Error('المشاركة غير متاحة على هذا الجهاز.');
+  const file=await Print.printToFileAsync({html});
+  await Sharing.shareAsync(file.uri,{mimeType:'application/pdf',dialogTitle:'مشاركة تقرير علوان',UTI:'com.adobe.pdf'});
+  setManualCustomer('');
  });
  const sharePdf=(customerId:string)=>withShare('pdf',async()=>{
-  setShareNotice('');setManualCustomer('');
+  setShareNotice('');setManualCustomer('');setShareError('');
   let status;
-  try{status=await api.whatsappStatus(token)}catch{setManualCustomer(customerId);throw new Error('خدمة واتساب غير متاحة. افتح صفحة ربط واتساب أو استخدم المشاركة اليدوية.')}
-  if(status.state!=='ready'){setManualCustomer(customerId);throw new Error('واتساب غير متصل. افتح صفحة ربط واتساب أو استخدم المشاركة اليدوية.')}
+  try{status=await api.whatsappStatus(token)}catch(e){setManualCustomer(customerId);setShareError(e instanceof Error?e.message:'تعذر الاتصال بخدمة واتساب.');return;}
+  if(status.state!=='ready'){setManualCustomer(customerId);setShareError(status.state==='qr'?'يجب ربط حساب واتساب أولاً.':status.state==='starting'||status.state==='authenticated'?'واتساب قيد التشغيل، حاول بعد ظهور حالة متصل.':'واتساب غير متصل. تحقق من صفحة الربط.');return;}
   const share=await api.share(token,customerId);
   const html=await buildSummaryPdfHtml(share);
   const pdf=await makePdfBase64(html);
@@ -102,7 +108,16 @@ function Workspace(){
   {Platform.OS==='web'&&webShare?<WebShareDialog data={webShare} onClose={()=>setWebShare(null)}/>:null}
   <StatusBar style="dark"/>
   {shareNotice?<Card><AText color="#176B46" weight="bold">{shareNotice}</AText></Card>:null}
-  {manualCustomer?<Card style={{gap:8}}><Button title="ربط واتساب" onPress={()=>setPage('whatsapp')}/><Button title="مشاركة PDF يدوياً" disabled={sharing!==null} variant="outline" onPress={()=>{const id=manualCustomer;void manualPdf(id).catch(e=>setError(e instanceof Error?e.message:'تعذر مشاركة الملف'))}}/></Card>:null}
+  {manualCustomer?<Modal visible transparent animationType="none" onRequestClose={()=>{if(!sharing)setManualCustomer('')}}>
+   <View style={{flex:1,backgroundColor:'#302724B8',justifyContent:'center',alignItems:'center',padding:16}}>
+    <Card style={{width:'100%',maxWidth:420,gap:12}}>
+     <AText weight="extra" size={17}>تعذر الإرسال المباشر</AText><ErrorText message={shareError}/>
+     <Button title="ربط واتساب" disabled={sharing!==null} onPress={()=>{setManualCustomer('');setPage('whatsapp')}}/>
+     <Button title={Platform.OS==='web'?'تنزيل PDF فقط':'مشاركة PDF يدوياً'} loading={sharing==='pdf'} disabled={sharing!==null} variant="outline" onPress={()=>{const id=manualCustomer;void manualPdf(id).catch(e=>setShareError(e instanceof Error?e.message:'تعذر مشاركة الملف'))}}/>
+     <Button title="إلغاء" disabled={sharing!==null} variant="outline" onPress={()=>setManualCustomer('')}/>
+    </Card>
+   </View>
+  </Modal>:null}
   {page==='whatsapp'?<WhatsAppScreen token={token}/>:null}
   {error?<View style={{marginBottom:13,gap:7}}><ErrorText message={error}/><Button title="إعادة المحاولة" onPress={()=>{void refresh()}} variant="outline"/></View>:null}
   {page==='dashboard'?<DashboardScreen data={dashboard} customers={customers} onAdd={()=>setPage('newPurchase')} onCustomer={openCustomer} onPurchases={()=>setPage('purchases')} onInsights={openInsights}/>:null}
