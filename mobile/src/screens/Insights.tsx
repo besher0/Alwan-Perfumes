@@ -1,9 +1,9 @@
 import React,{useEffect,useState} from 'react';
-import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
+import { Pressable,TextInput,View } from 'react-native';
 import { api } from '../lib/api';
 import { Customer,CustomerAnalytics,NoteStat } from '../lib/types';
 import { C,FONT } from '../theme/colors';
-import { AText,Button,Card,Empty,ErrorText,NoteTag,NoteArtwork,ScreenHeading,SectionHeading } from '../components/UI';
+import { AText,Button,Card,Empty,ErrorText,NoteTag,NoteArtwork,ScreenHeading,SectionHeading,useWorkspaceWidth } from '../components/UI';
 
 function Bars({rows,kind}:{rows:NoteStat[];kind:'rating'|'count'}){
   const max=kind==='count'?Math.max(1,...rows.map(r=>r.count)):5;
@@ -23,11 +23,11 @@ function Bars({rows,kind}:{rows:NoteStat[];kind:'rating'|'count'}){
 }
 
 function MiniStat({title,value,image}:{title:string;value:string|number;image?:string}){
-  return <Card style={{flexGrow:1,flexBasis:160,minHeight:110,gap:9,padding:16}}>
+  return <Card style={{flexGrow:1,flexBasis:145,minWidth:0,minHeight:110,gap:9,padding:16}}>
     <AText color={C.muted} size={10}>{title}</AText>
     <View style={{flexDirection:'row-reverse',gap:8,alignItems:'center'}}>
       {image?<NoteArtwork id={image} size={49}/>:null}
-      <AText weight="extra" size={image?14:22}>{value}</AText>
+      <AText weight="extra" size={image?14:22} style={{flex:1,minWidth:0}}>{value}</AText>
     </View>
   </Card>;
 }
@@ -40,7 +40,7 @@ export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShare
   const [error,setError]=useState('');const [selectedId,setSelectedId]=useState(initialCustomerId);
   const [search,setSearch]=useState('');const [results,setResults]=useState<Customer[]>([]);
   const [searching,setSearching]=useState(false);const [searchError,setSearchError]=useState('');
-  const {width}=useWindowDimensions();const wide=width>=1120;
+  const width=useWorkspaceWidth();const wide=width>=880;
 
   useEffect(()=>{setSelectedId(initialCustomerId)},[initialCustomerId]);
   useEffect(()=>{
@@ -83,7 +83,7 @@ export function InsightsScreen({token,initialCustomerId,onSelectCustomer,onShare
         <View style={{flex:1,gap:2}}><AText weight="bold" size={12}>{c.name}</AText><AText color={C.muted} size={10}>{'+'+c.phone}</AText></View>
         <AText color={C.gold} weight="bold" size={10}>اختيار ←</AText>
       </Pressable>)}
-      {customer?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,borderTopWidth:1,borderTopColor:C.line,paddingTop:12}}>
+      {customer?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',borderTopWidth:1,borderTopColor:C.line,paddingTop:12}}>
         <View style={{flex:1,gap:3}}><AText color={C.muted} size={9}>العميل المحدد</AText><AText weight="bold" size={13}>{customer.name}</AText></View>
         <Button title="تغيير العميل" variant="light" onPress={clearSelection}/>
       </View>:null}
