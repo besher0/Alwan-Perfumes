@@ -1,5 +1,5 @@
-import React,{useEffect,useState} from 'react';
-import { Alert,Modal,ScrollView,TextInput,View,useWindowDimensions } from 'react-native';
+import React,{useEffect,useRef,useState} from 'react';
+import { Modal,ScrollView,TextInput,View,useWindowDimensions } from 'react-native';
 import { api } from '../lib/api';
 import { NotePicker } from '../components/NotePicker';
 import { PurchaseRatingEditor } from '../components/PurchaseRatingEditor';
@@ -26,6 +26,8 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
   const [error,setError]=useState('');const [editing,setEditing]=useState(false);const [editNotes,setEditNotes]=useState<string[]>([]);
   const [saving,setSaving]=useState(false);
   const [editInfo,setEditInfo]=useState(false);const [infoSaving,setInfoSaving]=useState(false);const [deleting,setDeleting]=useState(false);
+  const [deleteTarget,setDeleteTarget]=useState<{id:string;name:string;phone:string}|null>(null);
+  const [deleteError,setDeleteError]=useState('');const deleteLock=useRef(false);
   const [editName,setEditName]=useState('');const [editPhone,setEditPhone]=useState('');const [editPrivateNote,setEditPrivateNote]=useState('');const [infoError,setInfoError]=useState('');const {width}=useWindowDimensions();const wide=width>=1130;
   useEffect(()=>{let active=true;setCustomer(null);setStats(null);setError('');Promise.all([api.customer(token,id),api.analytics(token,id)])
     .then(([c,a])=>{if(active){setCustomer(c);setStats(a);setEditNotes(c.favoriteNoteIds)}})
@@ -38,9 +40,25 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
     try{const updated=await api.updateCustomer(token,id,{name:editName.trim(),phone:editPhone,privateNote:editPrivateNote});setCustomer(updated);setEditInfo(false);await onRatingChanged()}
     catch(e){setInfoError(e instanceof Error?e.message:'تعذر تعديل العميل')}finally{setInfoSaving(false)}
   };
-  const remove=()=>{if(!customer||deleting||infoSaving)return;Alert.alert('تأكيد حذف العميل','هل أنت متأكد من حذف '+customer.name+'؟ سيختفي العميل ومشترياته من القوائم والتحليلات النشطة، وتبقى بياناته مؤرشفة.',[
-    {text:'إلغاء',style:'cancel'},{text:'تأكيد الحذف',style:'destructive',onPress:()=>{setDeleting(true);setError('');void api.deleteCustomer(token,id).then(()=>onDeleted()).catch(e=>setError(e instanceof Error?e.message:'تعذر حذف العميل')).finally(()=>setDeleting(false))}}
-  ])};
+  const remove=()=>{
+    if(!customer||deleteLock.current||infoSaving||saving||sharing!==null)return;
+    setDeleteError('');
+    setDeleteTarget({id:customer.id,name:customer.name,phone:customer.phone});
+  };
+  const cancelDelete=()=>{
+    if(deleteLock.current)return;
+    setDeleteTarget(null);setDeleteError('');
+  };
+  const confirmDelete=async()=>{
+    if(!deleteTarget||deleteTarget.id!==id||deleteLock.current)return;
+    deleteLock.current=true;setDeleting(true);setDeleteError('');
+    try{
+      await api.deleteCustomer(token,deleteTarget.id);
+      setDeleteTarget(null);
+      onDeleted();
+    }catch(e){setDeleteError(e instanceof Error?e.message:'تعذر حذف العميل. حاول مجدداً.')}
+    finally{deleteLock.current=false;setDeleting(false)}
+  };
   const groups=Array.from((customer?.purchases||[]).reduce((map,p)=>{const key=p.operationId||p.id;const group=map.get(key)||[];group.push(p);map.set(key,group);return map},new Map<string,Purchase[]>()).entries());
   const ratingSaved=async(updated:Purchase)=>{
     setCustomer(prev=>prev?{...prev,purchases:prev.purchases?.map(p=>p.id===updated.id?{...p,rating:updated.rating}:p)}:prev);
@@ -71,13 +89,46 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
         <Button title="إرسال نص" loading={sharing==='text'} disabled={sharing!==null} variant="outline" onPress={()=>{setError('');void onShareText().catch(e=>setError(e instanceof Error?e.message:'تعذر إرسال النص'))}}/>
         <Button title={editing?'إغلاق تعديل النوتات':'تعديل النوتات المفضلة'} variant="light" onPress={()=>{setEditing(!editing);setEditNotes(customer.favoriteNoteIds)}}/>
         <Button title="تعديل معلومات العميل" variant="outline" disabled={deleting} onPress={openEdit}/>
-        <Button title="حذف العميل" variant="danger" loading={deleting} disabled={sharing!==null||infoSaving} onPress={remove}/>
+        <Button title="حذف العميل" variant="danger" loading={deleting} disabled={sharing!==null||infoSaving||saving} onPress={remove}/>
         <Button title="العودة للعملاء" variant="outline" onPress={onBack}/>
       </View>
       <Card style={{gap:7}}>
         <SectionHeading title="ملاحظة خاصة بالعميل" description="داخلية فقط، لا تظهر في رسائل واتساب أو PDF." icon="✎"/>
         <AText size={12}>{customer.privateNote||'لا توجد ملاحظة مسجلة'}</AText>
       </Card>
+      <Modal visible={deleteTarget!==null&&deleteTarget.id===id} transparent animationType="fade" onRequestClose={cancelDelete} statusBarTranslucent>
+        <View style={{flex:1,backgroundColor:'#302724B8',justifyContent:'center',alignItems:'center',padding:20}}>
+          <View accessibilityViewIsModal style={{width:'100%',maxWidth:420,maxHeight:'90%',backgroundColor:C.paper,borderRadius:24,borderColor:C.line,borderWidth:1,overflow:'hidden',elevation:10}}>
+            <View style={{height:4,backgroundColor:C.error}}/>
+            <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:22,gap:16}}>
+              <View style={{alignItems:'center',gap:6}}>
+                <View style={{width:64,height:64,borderRadius:32,backgroundColor:'#F7E5E2',borderWidth:1,borderColor:'#EBD0CB',alignItems:'center',justifyContent:'center'}}>
+                  <AText weight="extra" size={30} color={C.error} style={{textAlign:'center',lineHeight:42}}>!</AText>
+                </View>
+                <AText weight="extra" size={20} style={{textAlign:'center'}}>حذف العميل؟</AText>
+                <AText color={C.muted} size={11} style={{textAlign:'center'}}>يرجى التأكد من بيانات العميل قبل المتابعة.</AText>
+              </View>
+              <View style={{flexDirection:'row-reverse',alignItems:'center',gap:12,padding:13,borderRadius:14,backgroundColor:C.background,borderWidth:1,borderColor:C.line}}>
+                <View style={{width:44,height:44,borderRadius:13,backgroundColor:C.goldLight,alignItems:'center',justifyContent:'center'}}>
+                  <AText weight="extra" size={20} color={C.goldDeep} style={{textAlign:'center'}}>{deleteTarget?.name[0]||'—'}</AText>
+                </View>
+                <View style={{flex:1,minWidth:0,gap:2}}>
+                  <AText weight="bold" size={14}>{deleteTarget?.name}</AText>
+                  <AText color={C.muted} size={11} style={{writingDirection:'ltr',textAlign:'right'}}>+{deleteTarget?.phone}</AText>
+                </View>
+              </View>
+              <View style={{backgroundColor:'#FBEEEB',borderRadius:12,padding:12,borderWidth:1,borderColor:'#EBD0CB'}}>
+                <AText size={11} color={C.error} style={{textAlign:'right',lineHeight:21}}>سيختفي العميل ومشترياته من القوائم والتحليلات النشطة، مع الاحتفاظ ببياناته في الأرشيف.</AText>
+              </View>
+              <ErrorText message={deleteError}/>
+              <View style={{flexDirection:'row-reverse',gap:10}}>
+                <Button title="تأكيد الحذف" variant="danger" loading={deleting} disabled={deleting} onPress={()=>void confirmDelete()} style={{flex:1,minHeight:48,paddingHorizontal:8}}/>
+                <Button title="إلغاء" variant="outline" disabled={deleting} onPress={cancelDelete} style={{flex:1,minHeight:48,paddingHorizontal:8,backgroundColor:C.white,borderColor:C.line}}/>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
       <Modal visible={editInfo} transparent animationType="fade" onRequestClose={()=>{if(!infoSaving)setEditInfo(false)}}>
         <View style={{flex:1,backgroundColor:'#0007',justifyContent:'center',alignItems:'center',padding:16}}>
           <View style={{width:'100%',maxWidth:500,maxHeight:'90%',backgroundColor:C.paper,borderRadius:18,padding:18}}>
