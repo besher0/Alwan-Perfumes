@@ -27,7 +27,7 @@ client.on('ready',()=>transition('ready'));
 client.on('auth_failure',()=>transition('error'));
 client.on('disconnected',()=>{transition('disconnected');if(!stopping)setTimeout(()=>shutdown(1),2000).unref();});
 function reply(res,status,data){
-  if(res.destroyed)return;
+  if(res.destroyed||res.headersSent)return;
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   res.end(JSON.stringify(data));
 }
@@ -48,6 +48,7 @@ const server=http.createServer(async(req,res)=>{
   if(state!=='ready')return reply(res,503,{message:'واتساب غير متصل. افتح صفحة الربط أولاً.'});
   if(busy)return reply(res,409,{message:'هناك إرسال قيد التنفيذ، انتظر انتهاءه.'});
   busy=true;
+  const watchdog=setTimeout(()=>{reply(res,504,{message:'تعذر تأكيد الإرسال. تحقق من المحادثة قبل إعادة المحاولة.'});void shutdown(1);},115000);watchdog.unref();
   let phone, sendStarted=false;
   try {
     const body=await readJson(req);
@@ -64,14 +65,14 @@ const server=http.createServer(async(req,res)=>{
     recent.set(phone,Date.now()+120000);
     const media=new MessageMedia('application/pdf',base64,'Elwan-Perfumes.pdf',pdf.length);
     sendStarted=true;
-    const result=await client.sendMessage(id._serialized,media,{caption,sendMediaAsDocument:true});
+    const result=await client.sendMessage(id._serialized,media,{caption,sendMediaAsDocument:true,waitUntilMsgSent:true,sendSeen:false});
     if(!result?.id?._serialized)throw new Error('No message ID');
     return reply(res,200,{success:true,messageId:result.id._serialized});
   }catch(e){
-    if(e?.status)return reply(res,e.status,{message:e.status===413?'الملف أكبر من الحد المسموح.':'بيانات غير صالحة.'});
+    if(e?.status===400||e?.status===413)return reply(res,e.status,{message:e.status===413?'الملف أكبر من الحد المسموح.':'بيانات غير صالحة.'});
     console.error('WhatsApp send failed:',sendStarted?'after handoff':'before handoff');
     return reply(res,502,{message:sendStarted?'تعذر تأكيد الإرسال. تحقق من محادثة الزبون قبل إعادة المحاولة.':'تعذر تجهيز الإرسال إلى واتساب.'});
-  }finally{busy=false;}
+  }finally{clearTimeout(watchdog);busy=false;}
 });
 server.requestTimeout=120000;
 server.listen(port,'127.0.0.1',()=>console.log('WhatsApp worker listening on localhost:'+port));
@@ -80,4 +81,4 @@ async function shutdown(code){
   try{await client.destroy();}catch{}finally{process.exit(code);}
 }
 process.on('SIGTERM',()=>void shutdown(0));process.on('SIGINT',()=>void shutdown(0));
-client.initialize().catch(()=>{transition('error');console.error('WhatsApp browser initialization failed');setTimeout(()=>shutdown(1),5000).unref();});
+client.initialize().catch(e=>{transition('error');console.error('WhatsApp browser initialization failed:',e?.message?.slice(0,400)||'unknown error');setTimeout(()=>shutdown(1),5000).unref();});
