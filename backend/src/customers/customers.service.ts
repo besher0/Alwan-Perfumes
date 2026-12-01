@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnalyticsService } from '../analytics/analytics.service';
-import { CreateCustomerDto, UpdateCustomerDto } from './customers.dto';
+import { CreateCustomerDto, UpdateCustomerDto, ResolveCustomerDto } from './customers.dto';
 import { ensureNotesExist, normalizePhone, normalizeNoteIds } from '../common/note.utils';
 import { purchaseOutput } from '../common/serialize';
 
@@ -66,9 +66,36 @@ export class CustomersService {
       });
       return this.one(c.id);
     } catch(e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code==='P2002') throw new ConflictException('رقم الهاتف مسجل مسبقًا');
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code==='P2002') {
+        const old=await this.db.customer.findUnique({where:{phone:normalizePhone(dto.phone)},select:{id:true,name:true,phone:true,deletedAt:true,_count:{select:{purchases:true}}}});
+        if(old?.deletedAt)throw new ConflictException({code:'CUSTOMER_ARCHIVED',message:'هذا الرقم مرتبط بعميل محذوف',archived:{id:old.id,name:old.name,phone:old.phone,deletedAt:old.deletedAt.toISOString(),purchaseCount:old._count.purchases}});
+        throw new ConflictException('رقم الهاتف مسجل مسبقًا');
+      }
       throw e;
     }
+  }
+
+  async resolveArchived(dto:ResolveCustomerDto) {
+    const phone=normalizePhone(dto.phone);
+    const date=new Date(dto.deletedAt);
+    const favoriteNoteIds=normalizeNoteIds(dto.favoriteNoteIds||[]);
+    if(dto.name.trim().length<2)throw new BadRequestException('اسم العميل غير صالح');
+    const id=await this.db.$transaction(async tx=>{
+      // Lock and recheck the exact archived record the owner confirmed.
+      const locked=await tx.customer.updateMany({where:{id:dto.archivedId,phone,deletedAt:date},data:{updatedAt:new Date()}});
+      if(!locked.count)throw new ConflictException('تغيرت حالة العميل. أعد محاولة التسجيل.');
+      if(dto.action==='restore'){
+        await tx.customer.update({where:{id:dto.archivedId},data:{deletedAt:null}});
+        return dto.archivedId;
+      }
+      await ensureNotesExist(tx,favoriteNoteIds);
+      // PurchaseNote and CustomerFavoriteNote are cascade-deleted by existing relations.
+      await tx.purchase.deleteMany({where:{customerId:dto.archivedId}});
+      await tx.customer.delete({where:{id:dto.archivedId}});
+      const fresh=await tx.customer.create({data:{name:dto.name.trim(),phone,privateNote:dto.privateNote?.trim()||'',favoriteNotes:{create:favoriteNoteIds.map(noteId=>({noteId}))}}});
+      return fresh.id;
+    },{maxWait:10000,timeout:30000});
+    return this.one(id);
   }
 
   async updateFavorites(id: string, noteIds: string[]) {

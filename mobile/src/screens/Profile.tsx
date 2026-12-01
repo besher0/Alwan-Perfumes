@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import { Modal,ScrollView,TextInput,View,useWindowDimensions } from 'react-native';
 import { api } from '../lib/api';
 import { NotePicker } from '../components/NotePicker';
-import { PurchaseRatingEditor } from '../components/PurchaseRatingEditor';
+import { PurchaseOperationEditor } from '../components/PurchaseOperationEditor';
 import { Customer,CustomerAnalytics,NoteStat,Purchase } from '../lib/types';
 import { arDate,noteLabel } from '../lib/notes';
 import { C,FONT } from '../theme/colors';
@@ -60,9 +60,8 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
     finally{deleteLock.current=false;setDeleting(false)}
   };
   const groups=Array.from((customer?.purchases||[]).reduce((map,p)=>{const key=p.operationId||p.id;const group=map.get(key)||[];group.push(p);map.set(key,group);return map},new Map<string,Purchase[]>()).entries());
-  const ratingSaved=async(updated:Purchase)=>{
-    setCustomer(prev=>prev?{...prev,purchases:prev.purchases?.map(p=>p.id===updated.id?{...p,rating:updated.rating}:p)}:prev);
-    try{setStats(await api.analytics(token,id));await onRatingChanged()}catch(e){setError(e instanceof Error?e.message:'تم حفظ التقييم، تعذر تحديث التحليلات')}
+  const operationChanged=async()=>{
+    try{const [c,a]=await Promise.all([api.customer(token,id),api.analytics(token,id)]);setCustomer(c);setStats(a);await onRatingChanged()}catch(e){setError(e instanceof Error?e.message:'تم حفظ التغيير، تعذر تحديث الملف')}
   };
   return <View style={{gap:16}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',gap:12,flexWrap:'wrap'}}>
@@ -152,9 +151,8 @@ export function ProfileScreen({token,id,onInsights,onShareText,onSharePdf,onBack
       <View style={{flexDirection:wide?'row-reverse':'column',gap:15,alignItems:'stretch'}}>
         <Card style={{flex:wide?1.25:undefined,minWidth:0}}>
           <SectionHeading title="مشتريات الزبون" icon="▤" description="تاريخ العطر والنوتات الموجودة فيه وتقييم العملية"/>
-          {!customer.purchases?.length?<Empty text="لم يسجل هذا العميل أي شراء بعد"/>:groups.map(([operationId,items])=><View key={operationId} style={{gap:8,marginBottom:12,borderBottomWidth:1,borderColor:C.line,paddingBottom:8}}><AText weight="bold" size={12} color={C.goldDeep}>عملية شراء · {arDate(items[0]!.purchasedAt)} · {items.length} عطر</AText>{items.map(p=><View key={p.id} style={{borderWidth:1,borderColor:'#EDE2DA',borderRadius:12,padding:13,marginBottom:10,backgroundColor:'#FFFDFC',gap:9}}>
+          {!customer.purchases?.length?<Empty text="لم يسجل هذا العميل أي شراء بعد"/>:groups.map(([operationId,items])=><View key={operationId} style={{gap:8,marginBottom:12,borderBottomWidth:1,borderColor:C.line,paddingBottom:8}}><AText weight="bold" size={12} color={C.goldDeep}>عملية شراء · {arDate(items[0]!.purchasedAt)} · {items.length} عطر</AText><PurchaseOperationEditor token={token} purchase={items[0]!} onChanged={operationChanged}/>{items.map(p=><View key={p.id} style={{borderWidth:1,borderColor:'#EDE2DA',borderRadius:12,padding:13,marginBottom:10,backgroundColor:'#FFFDFC',gap:9}}>
             <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><AText weight="bold" size={13}>{p.perfumeName}</AText><Stars rating={p.rating} size={14}/></View>
-            <PurchaseRatingEditor token={token} purchase={p} onSaved={ratingSaved}/>
             <AText size={10} color={C.muted}>{arDate(p.purchasedAt)} · النوتة الرئيسية: {noteLabel(p.primaryNoteId)}</AText>
             <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{p.noteIds.map(noteId=><NoteTag key={noteId} id={noteId}/>)}</View>
           </View>)}</View>)}
