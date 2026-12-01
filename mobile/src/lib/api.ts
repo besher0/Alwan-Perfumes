@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { Customer, CustomerAnalytics, DashboardData, NewPurchaseDto, NewPurchaseBatchDto, CustomerShare, Note, PageResult, Purchase } from './types';
+import { ArchivedCustomer, CustomerResolution, EditPurchaseOperation, Customer, CustomerAnalytics, DashboardData, NewPurchaseDto, NewPurchaseBatchDto, CustomerShare, Note, PageResult, Purchase } from './types';
 import { noteLabel } from './notes';
 
 // Expo replaces this public environment variable at bundle time.
@@ -7,7 +7,7 @@ import { noteLabel } from './notes';
 declare const process: { readonly env: { readonly EXPO_PUBLIC_API_URL?: string } };
 
 export const API_BASE=(process.env.EXPO_PUBLIC_API_URL || (Platform.OS==='web'?'/api':'https://elwan-perfumes-backend.duckdns.org/api')).replace(/\/$/,'');
-export class ApiError extends Error { constructor(public status:number,message:string){super(message);this.name='ApiError';} }
+export class ApiError extends Error { constructor(public status:number,message:string,public details?:unknown){super(message);this.name='ApiError';} }
 
 async function request<T>(path:string, token:string|undefined, method='GET', body?:unknown):Promise<T>{
   let response:Response;
@@ -23,7 +23,7 @@ async function request<T>(path:string, token:string|undefined, method='GET', bod
   if(!response.ok){
     const raw=data?.message;
     const message=Array.isArray(raw)?raw.join('، '):typeof raw==='string'?raw:'حدث خطأ أثناء معالجة الطلب';
-    throw new ApiError(response.status,message);
+    throw new ApiError(response.status,message,data);
   }
   return data as T;
 }
@@ -96,6 +96,12 @@ async function sendWhatsAppPdf(token:string,id:string,pdf:string){
   return data as {success:true;messageId:string};
 }
 
+export function archivedCustomerError(error:unknown):ArchivedCustomer|null{
+  if(!(error instanceof ApiError)||error.status!==409||!isRecord(error.details)||error.details.code!=='CUSTOMER_ARCHIVED')return null;
+  const a=error.details.archived;
+  if(!isRecord(a)||typeof a.id!=='string'||typeof a.name!=='string'||typeof a.phone!=='string'||typeof a.deletedAt!=='string'||typeof a.purchaseCount!=='number')return null;
+  return {id:a.id,name:a.name,phone:a.phone,deletedAt:a.deletedAt,purchaseCount:a.purchaseCount};
+}
 export const api={
   whatsappStatus:async(token:string)=>{
     let status:WhatsAppStatus;
@@ -111,10 +117,14 @@ export const api={
   customers:async(token:string,search='',page=1,pageSize=12)=>normalizePage(await request<unknown>('/customers'+queryString(search,page,pageSize),token),page,pageSize,isCustomerItem,c=>customerMatches(c,search)),
   customer:(token:string,id:string)=>request<Customer>('/customers/'+id,token),
   createCustomer:(token:string,input:{name:string;phone:string;favoriteNoteIds:string[];privateNote?:string})=>request<Customer>('/customers',token,'POST',input),
+  resolveCustomer:(token:string,input:{name:string;phone:string;favoriteNoteIds:string[];privateNote?:string}&CustomerResolution)=>request<Customer>('/customers/resolve-archived',token,'POST',input),
   updateCustomer:(token:string,id:string,input:{name:string;phone:string;privateNote:string})=>request<Customer>('/customers/'+encodeURIComponent(id),token,'PATCH',input),
   deleteCustomer:(token:string,id:string)=>request<{success:boolean}>('/customers/'+encodeURIComponent(id),token,'DELETE'),
   updateFavorites:(token:string,id:string,noteIds:string[])=>request<Customer>('/customers/'+id+'/favorites',token,'PATCH',{noteIds}),
   purchases:async(token:string,search='',page=1,pageSize=15)=>normalizePage(await request<unknown>('/purchases'+queryString(search,page,pageSize),token),page,pageSize,isPurchaseItem,p=>purchaseMatches(p,search)),
+  purchaseOperation:(token:string,id:string)=>request<Purchase[]>('/purchases/operations/'+encodeURIComponent(id),token),
+  editPurchaseOperation:(token:string,id:string,input:EditPurchaseOperation)=>request<Purchase[]>('/purchases/operations/'+encodeURIComponent(id),token,'PATCH',input),
+  deletePurchaseOperation:(token:string,id:string)=>request<{success:boolean}>('/purchases/operations/'+encodeURIComponent(id),token,'DELETE'),
   updatePurchaseRating:(token:string,id:string,rating:number)=>request<Purchase>('/purchases/'+encodeURIComponent(id)+'/rating',token,'PATCH',{rating}),
   createPurchase:(token:string,input:NewPurchaseDto)=>request<Purchase>('/purchases',token,'POST',input),
   createPurchaseBatch:(token:string,input:NewPurchaseBatchDto)=>request<{customerId:string;operationId:string;items:Purchase[]}>('/purchases/batch',token,'POST',input),
