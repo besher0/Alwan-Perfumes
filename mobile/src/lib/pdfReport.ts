@@ -13,8 +13,7 @@ function noteId(name:string){return FALLBACK_NOTES.find(n=>n.nameAr===name||n.id
 function artwork(id:string,images:Images){return images[id]?'<img class="note-art" src="'+escape(images[id])+'" alt="">':''}
 function tag(name:string,images:Images){return '<span class="note-tag">'+artwork(noteId(name),images)+'<span>'+escape(name)+'</span></span>'}
 function tags(names:string[],images:Images){return '<div class="tags">'+(names.length?names.map(n=>tag(n,images)).join(''):'<span class="muted">لم تُحدد بعد</span>')+'</div>'}
-function barRows(rows:ShareReport['mostLiked'],kind:'rating'|'count',images:Images){
- const max=kind==='rating'?5:Math.max(1,...rows.map(r=>r.count));
+function barRows(rows:ShareReport['mostLiked'],kind:'rating'|'count',images:Images,max=kind==='rating'?5:Math.max(1,...rows.map(r=>r.count))){
  return rows.length?rows.map(r=>{
   const value=kind==='rating'?r.avgRating:r.count;
   const percent=Math.max(0,Math.min(100,(Number(value)||0)/max*100));
@@ -29,7 +28,7 @@ function reportBody(report:ShareReport,phone:string,images:Images){
   // Separate cards keep large analyses splittable on A4, while retaining the UI styling.
   const chunks=[];for(let i=0;i<data.length;i+=6)chunks.push(data.slice(i,i+6));
   if(!chunks.length)chunks.push([]);
-  return chunks.map((chunk,i)=>'<section class="card"><h2>'+escape(title)+(i?' (تابع)':'')+'</h2><p class="muted">'+escape(description)+'</p>'+barRows(chunk,kind,images)+'</section>').join('');
+  return chunks.map((chunk,i)=>'<section class="card"><h2>'+escape(title)+(i?' (تابع)':'')+'</h2><p class="muted">'+escape(description)+'</p>'+barRows(chunk,kind,images,kind==='rating'?5:Math.max(1,...data.map(r=>r.count)))+'</section>').join('');
  };
  return '<section class="hero"><div class="customer"><div class="avatar">'+escape(Array.from(report.customerName)[0]||'—')+'</div><div><h1>'+escape(report.customerName)+'</h1><p class="customer-phone">+'+escape(phone)+'</p></div></div><div class="stats">'+stat('عمليات الشراء',report.operationCount)+stat('العطور',report.perfumeCount)+stat('متوسط التقييم',report.perfumeCount?Number(report.averageRating).toFixed(1)+' ★':'—')+stat('الأكثر شراءً',report.mostPurchased[0]?.name||'—')+'</div></section><div class="section-title"><h2>مشتريات الزبون</h2><p class="muted">تاريخ العطر والنوتات الموجودة فيه وتقييم العملية</p></div>'+(purchases||'<div class="card muted">لم يسجل هذا العميل أي شراء بعد</div>')+rows('بصمة الذوق العطري','متوسط تقييم النجوم لكل نوتة في مشتريات هذا العميل',report.mostLiked,'rating')+rows('النوتات الأكثر شراءً','عدد العطور التي احتوت على كل نوتة',report.mostPurchased,'count')+'<section class="card"><h2>النوتات المفضلة</h2><p class="muted">اختيارات الزبون المباشرة</p>'+tags(report.favorites,images)+'</section>';
 }
