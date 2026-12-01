@@ -1,10 +1,12 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ensureNotesExist, normalizeNoteIds, parsePurchaseDate } from '../common/note.utils';
 import { purchaseOutput } from '../common/serialize';
 import { CreatePurchaseDto, CreatePurchaseBatchDto, EditPurchaseOperationDto } from './purchases.dto';
+
+const operationRevision=(rows:{id:string;updatedAt:Date}[])=>createHash('sha256').update(JSON.stringify(rows.map(p=>[p.id,p.updatedAt.toISOString()]).sort((a,b)=>a[0]!.localeCompare(b[0]!)))).digest('hex');
 
 @Injectable()
 export class PurchasesService {
@@ -52,7 +54,7 @@ export class PurchasesService {
     const rows=await this.db.purchase.findMany({where:{operationId:id,customer:{is:{deletedAt:null}}},orderBy:{createdAt:'asc'},include:{notes:true,customer:{select:{id:true,name:true,phone:true}}}});
     if(!rows.length)throw new NotFoundException('عملية الشراء غير موجودة');
     if(rows.some(p=>p.customerId!==rows[0]!.customerId))throw new ConflictException('بيانات العملية غير متسقة');
-    return rows.map(purchaseOutput);
+    return {items:rows.map(purchaseOutput),revision:operationRevision(rows)};
   }
 
   async editOperation(id:string,dto:EditPurchaseOperationDto) {
@@ -72,6 +74,7 @@ export class PurchasesService {
       if(!lock.count)throw new NotFoundException('العميل غير موجود');
       const rows=await tx.purchase.findMany({where:{operationId:id}});
       if(!rows.length||rows.some(p=>p.customerId!==first.customerId)||ids.some(x=>!rows.some(p=>p.id===x)))throw new ConflictException('تغيرت بيانات العملية. أعد فتحها.');
+      if(operationRevision(rows)!==dto.revision)throw new ConflictException('تغيرت بيانات العملية من جهاز آخر. أغلق النافذة وافتحها مجددًا.');
       await ensureNotesExist(tx,Array.from(new Set(items.flatMap(p=>p.noteIds))));
       // Existing perfume rows retain their IDs; only removed items are deleted.
       for(const item of items){
@@ -87,13 +90,14 @@ export class PurchasesService {
     return this.operation(id);
   }
 
-  async deleteOperation(id:string) {
+  async deleteOperation(id:string,revision:string) {
     return this.db.$transaction(async tx=>{
       const first=await tx.purchase.findFirst({where:{operationId:id,customer:{is:{deletedAt:null}}},select:{customerId:true}});
       if(!first)throw new NotFoundException('عملية الشراء غير موجودة');
       const lock=await tx.customer.updateMany({where:{id:first.customerId,deletedAt:null},data:{updatedAt:new Date()}});
       if(!lock.count)throw new NotFoundException('العميل غير موجود');
-      if(await tx.purchase.count({where:{operationId:id,customerId:{not:first.customerId}}}))throw new ConflictException('بيانات العملية غير متسقة');
+      const rows=await tx.purchase.findMany({where:{operationId:id}});
+      if(rows.some(p=>p.customerId!==first.customerId)||operationRevision(rows)!==revision)throw new ConflictException('تغيرت بيانات العملية. أغلق النافذة وافتحها مجددًا.');
       const removed=await tx.purchase.deleteMany({where:{operationId:id,customerId:first.customerId}});
       if(!removed.count)throw new NotFoundException('عملية الشراء غير موجودة');
       return {success:true};
