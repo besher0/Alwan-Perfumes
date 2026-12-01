@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
-import { PurchaseRatingEditor } from '../components/PurchaseRatingEditor';
+import { PurchaseOperationEditor } from '../components/PurchaseOperationEditor';
 import { api } from '../lib/api';
 import { AText,Button,Card,Empty,ErrorText,NoteTag,ScreenHeading,Stars } from '../components/UI';
 import { C,FONT } from '../theme/colors';
@@ -12,18 +12,18 @@ const EMPTY:PageResult<Purchase>={items:[],total:0,page:1,pageSize:PAGE_SIZE,tot
 
 export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:string;purchases?:Purchase[];onAdd:()=>void;onCustomer:(id:string)=>void;onRatingChanged:()=>Promise<void>}){
   const [search,setSearch]=useState('');const [page,setPage]=useState(1);const [result,setResult]=useState<PageResult<Purchase>>(EMPTY);
-  const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+  const [revision,setRevision]=useState(0);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
   const {width}=useWindowDimensions();const table=Math.min(1350,width-(width>=820?276:38))>=790;
   useEffect(()=>{
     let active=true;
     const timer=setTimeout(()=>{
       setLoading(true);setError('');
-      api.purchases(token,search,page,PAGE_SIZE).then(data=>{if(active)setResult(data)})
+      api.purchases(token,search,page,PAGE_SIZE).then(data=>{if(active){if(page>Math.max(1,data.totalPages))setPage(Math.max(1,data.totalPages));else setResult(data)}})
         .catch(e=>{if(active)setError(e instanceof Error?e.message:'تعذر تحميل سجل المشتريات')})
         .finally(()=>{if(active)setLoading(false)});
     },220);
     return()=>{active=false;clearTimeout(timer)};
-  },[token,search,page]);
+  },[token,search,page,revision]);
   const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:12}}>
@@ -60,7 +60,7 @@ export function PurchasesScreen({token,onAdd,onCustomer,onRatingChanged}:{token:
           <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:6}}>{p.noteIds.map(id=><NoteTag key={id} id={id}/>)}</View>
         </>}
       </Pressable>
-        <PurchaseRatingEditor token={token} purchase={p} onSaved={async updated=>{setResult(prev=>({...prev,items:prev.items.map(item=>item.id===updated.id?{...item,rating:updated.rating}:item)}));await onRatingChanged()}}/>
+        <PurchaseOperationEditor token={token} purchase={p} onChanged={async()=>{setRevision(v=>v+1);await onRatingChanged()}}/>
       </View>)}
     </Card>
     {result.totalPages>1?<View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
