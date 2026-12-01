@@ -47,7 +47,7 @@ export function Layout({page,onChange,onLogout,children,refreshing,onRefresh}:{
         <Button title="تسجيل الخروج" onPress={onLogout} variant="outline" style={{backgroundColor:'#58443D',borderColor:'#856B5F'}}/>
       </View>:null}
       <View style={{flex:1,minWidth:0,minHeight:0,overflow:'hidden',backgroundColor:C.background}}>
-        <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Image source={width>height?require('../assets/floral/login-landscape.jpg'):require('../assets/floral/login-portrait.jpg')} style={{width:'100%',height:'100%',opacity:0.25}} resizeMode="cover" accessible={false}/>
         </View>
         {!tablet?<View style={{backgroundColor:C.sidebar,paddingTop:12,paddingBottom:8,paddingHorizontal:13}}>
