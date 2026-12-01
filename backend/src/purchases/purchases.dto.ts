@@ -29,3 +29,11 @@ export class CreatePurchaseBatchDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(30) @ValidateNested({each:true}) @Type(()=>PurchaseItemDto) items!:PurchaseItemDto[];
   @IsOptional() @IsArray() @ArrayUnique() @IsString({each:true}) favoriteNoteIds?:string[];
 }
+
+export class EditPurchaseItemDto extends PurchaseItemDto {
+  @IsOptional() @IsUUID() id?:string;
+}
+export class EditPurchaseOperationDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/) purchasedAt!:string;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(30) @ValidateNested({each:true}) @Type(()=>EditPurchaseItemDto) items!:EditPurchaseItemDto[];
+}
