@@ -6,7 +6,7 @@ import { noteLabel } from './notes';
 // Keep its type local to the mobile module (no Node.js runtime dependency).
 declare const process: { readonly env: { readonly EXPO_PUBLIC_API_URL?: string } };
 
-export const API_BASE=(process.env.EXPO_PUBLIC_API_URL || (Platform.OS==='web'?'/api':'https://alwan-perfumes-api.onrender.com/api')).replace(/\/$/,'');
+export const API_BASE=(process.env.EXPO_PUBLIC_API_URL || (Platform.OS==='web'?'/api':'https://elwan-perfumes-backend.duckdns.org/api')).replace(/\/$/,'');
 export class ApiError extends Error { constructor(public status:number,message:string){super(message);this.name='ApiError';} }
 
 async function request<T>(path:string, token:string|undefined, method='GET', body?:unknown):Promise<T>{
@@ -82,7 +82,23 @@ const purchaseMatches=(purchase:Purchase,search:string)=>{
     phoneMatches(purchase.customer?.phone,q)||purchase.noteIds.some(id=>contains(noteLabel(id),q)||contains(id,q));
 };
 
+export type WhatsAppStatus={state:string;qr:string|null};
+async function sendWhatsAppPdf(token:string,id:string,pdf:string){
+  if(pdf.length>20*1024*1024)throw new ApiError(413,'حجم PDF يتجاوز 15 ميغابايت.');
+  let response:Response;
+  try{
+    response=await fetch(API_BASE+'/whatsapp/customers/'+encodeURIComponent(id)+'/pdf',{
+      method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/octet-stream','Accept':'application/json'},body:pdf
+    });
+  }catch{throw new ApiError(0,'تعذر تأكيد الإرسال. تحقق من محادثة الزبون قبل إعادة المحاولة.')}
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||data?.success!==true)throw new ApiError(response.status,typeof data?.message==='string'?data.message:'تعذر تأكيد الإرسال. تحقق من المحادثة قبل إعادة المحاولة.');
+  return data as {success:true;messageId:string};
+}
+
 export const api={
+  whatsappStatus:(token:string)=>request<WhatsAppStatus>('/whatsapp/status',token),
+  sendWhatsAppPdf,
   login:(username:string,password:string)=>request<{accessToken:string;owner:{id:string;username:string}}>('/auth/login',undefined,'POST',{username,password}),
   notes:(token:string)=>request<Note[]>('/notes',token),
   dashboard:(token:string)=>request<DashboardData>('/dashboard',token),
