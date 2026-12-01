@@ -11,6 +11,7 @@ import { normalizeWhatsAppPhone } from './src/lib/whatsapp';
 import { useFonts,Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { AuthProvider,useAuth } from './src/contexts/AuthContext';
 import { Layout } from './src/components/Layout';
+import { AppViewport } from './src/components/AppViewport';
 import { BackgroundMusic } from './src/components/BackgroundMusic';
 import { Button,ErrorText,AText,Card } from './src/components/UI';
 import { DashboardScreen } from './src/screens/Dashboard';
@@ -132,5 +133,5 @@ function Workspace(){
 export default function App(){
  const [fontsLoaded]=useFonts({Almarai_400Regular,Almarai_700Bold,Almarai_800ExtraBold});
  if(!fontsLoaded)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:C.background}}><ActivityIndicator color={C.gold}/></View>;
- return <SafeAreaProvider><AuthProvider><Workspace/></AuthProvider></SafeAreaProvider>;
+ return <AppViewport><SafeAreaProvider style={{flex:1,minHeight:0,width:'100%'}}><AuthProvider><Workspace/></AuthProvider></SafeAreaProvider></AppViewport>;
 }
