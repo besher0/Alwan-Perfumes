@@ -1,8 +1,8 @@
 import React,{useEffect,useState} from 'react';
-import { Pressable,TextInput,View,useWindowDimensions } from 'react-native';
+import { Pressable,TextInput,View } from 'react-native';
 import { api } from '../lib/api';
 import { NotePicker } from '../components/NotePicker';
-import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,ScreenHeading,SectionHeading } from '../components/UI';
+import { AText,Button,Card,Empty,ErrorText,Field,NoteTag,ScreenHeading,SectionHeading,useWorkspaceWidth } from '../components/UI';
 import { C,FONT } from '../theme/colors';
 import { Customer,PageResult } from '../lib/types';
 
@@ -15,8 +15,8 @@ export function CustomersScreen({token,onAdd,onOpen}:{
   const [search,setSearch]=useState('');const [page,setPage]=useState(1);
   const [result,setResult]=useState<PageResult<Customer>>(EMPTY);const [loading,setLoading]=useState(true);const [listError,setListError]=useState('');
   const [adding,setAdding]=useState(false);const [name,setName]=useState('');const [phone,setPhone]=useState('');const [favorites,setFavorites]=useState<string[]>([]);const [privateNote,setPrivateNote]=useState('');
-  const [error,setError]=useState('');const [saving,setSaving]=useState(false);const {width}=useWindowDimensions();
-  const available=width-(width>=820?282:38);const columns=available>=1050?3:available>=650?2:1;const gap=13;
+  const [error,setError]=useState('');const [saving,setSaving]=useState(false);const width=useWorkspaceWidth();
+  const available=width;const columns=available>=1050?3:available>=650?2:1;const gap=13;
 
   useEffect(()=>{
     let active=true;
@@ -41,7 +41,7 @@ export function CustomersScreen({token,onAdd,onOpen}:{
   const pageCount=Math.max(1,result.totalPages);
   return <View style={{gap:17}}>
     <View style={{flexDirection:'row-reverse',alignItems:'center',flexWrap:'wrap',gap:13}}>
-      <View style={{flex:1,minWidth:245}}><ScreenHeading eyebrow="CLIENTELLE / MEMBERS" title="العملاء" description="سجل لكل عميل مع مشترياته وتحليلات نوتاته العطرية." icon="♙"/></View>
+      <View style={{flex:1,minWidth:Math.min(245,width)}}><ScreenHeading eyebrow="CLIENTELLE / MEMBERS" title="العملاء" description="سجل لكل عميل مع مشترياته وتحليلات نوتاته العطرية." icon="♙"/></View>
       <Button title={adding?'إغلاق النموذج':'＋ عميل جديد'} onPress={()=>{setAdding(!adding);setError('')}}/>
     </View>
     {adding?<Card style={{gap:15}}>
@@ -59,7 +59,7 @@ export function CustomersScreen({token,onAdd,onOpen}:{
     </Card>:null}
     <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
       <TextInput value={search} onChangeText={value=>{setSearch(value);setPage(1)}} placeholder="بحث بالاسم أو رقم الهاتف..." placeholderTextColor={C.muted}
-        returnKeyType="search" style={{minHeight:46,flexGrow:1,minWidth:220,maxWidth:490,backgroundColor:'#FFFDFC',borderWidth:1,borderColor:C.line,borderRadius:11,paddingHorizontal:14,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
+        returnKeyType="search" style={{minHeight:46,flexGrow:1,minWidth:Math.min(220,width),maxWidth:490,backgroundColor:'#FFFDFC',borderWidth:1,borderColor:C.line,borderRadius:11,paddingHorizontal:14,fontFamily:FONT.regular,textAlign:'right',writingDirection:'rtl',color:C.ink,fontSize:12}}/>
       <AText size={10} color={C.muted}>{result.total} عميل</AText>
     </View>
     <ErrorText message={listError}/>
